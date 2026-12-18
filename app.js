@@ -20,18 +20,18 @@ let last = { t: 0, w: Date.now() };
 let maxT = 0;              // posisi terjauh yang sudah ditonton
 let dragging = false;
 let volume = 80, muted = false, speedIdx = 1;
-let kelasSel = "semua";    // kelas yang dipilih peserta
+let kelasSel = "";    // kelas yang dipilih peserta
 let warned = {}, lastSave = 0, lastOpen = "";
 
 /* Admin bisa mematikan pilihan kelas: semua video tampil untuk semua peserta */
-const kelasOn = () => DATA.tampilkanKelas !== false;
-const ksel = () => kelasOn() ? kelasSel : "semua";
+const kelasOn = () => DATA.tampilkanKelas === true && kelasAktif(DATA).length > 0;
+const ksel = () => kelasOn() ? kelasSel : "";
 
 try {
   const v = parseInt(localStorage.getItem("ao_vol"), 10);
   if (v >= 0 && v <= 100) volume = v;
   muted = localStorage.getItem("ao_muted") === "1";
-  kelasSel = localStorage.getItem("ao_kelas") || "semua";
+  kelasSel = localStorage.getItem("ao_kelas") || "";
 } catch (e) {}
 
 /* ---------- posisi terakhir ditonton (lanjutkan menonton) ---------- */
@@ -133,8 +133,9 @@ async function loadData() {
     DATA = await r.json();
   } catch (e) { DATA = DEFAULT; }
   DATA.sesi = (DATA.sesi || []).map(s => ({ ...s, video: s.video || [], hari: s.hari || [0,1,2,3,4,5,6] }));
-  DATA.kelas = (DATA.kelas && DATA.kelas.length) ? DATA.kelas : DEFAULT.kelas;
-  if (kelasSel !== "semua" && !DATA.kelas.some(k => k.id === kelasSel)) kelasSel = "semua";
+  DATA.kelas = Array.isArray(DATA.kelas) ? DATA.kelas : DEFAULT.kelas;
+  const ak = kelasAktif(DATA);
+  if (!ak.some(k => k.id === kelasSel)) kelasSel = ak.length ? ak[0].id : "";
   document.title = DATA.judul || DEFAULT.judul;
   updateNotice(now());
   $("#kelas").hidden = !kelasOn();
@@ -145,15 +146,19 @@ async function loadData() {
 function renderKelas() {
   const box = $("#kelas");
   box.replaceChildren();
-  [{ id: "semua", nama: "Semua" }, ...DATA.kelas].forEach(k => {
+  box.hidden = !kelasOn();
+  if (!kelasOn()) return;
+  kelasAktif(DATA).forEach(k => {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "kchip";
     b.textContent = k.nama;
     b.setAttribute("aria-pressed", k.id === kelasSel);
     b.onclick = () => {
+      if (k.id === kelasSel) return;
       kelasSel = k.id;
       try { localStorage.setItem("ao_kelas", k.id); } catch (e) {}
+      if (cur) stopPlayback("Kelas diganti, video dihentikan.");
       renderKelas();
       lastSig = "";
     };
@@ -168,7 +173,9 @@ function renderSessions(sts) {
   const keep = openNow === lastOpen ? box.scrollTop : 0;
   lastOpen = openNow;
   box.innerHTML = "";
-  const list = [...DATA.sesi].sort((a, b) => ((sts[b.id] || {}).open ? 1 : 0) - ((sts[a.id] || {}).open ? 1 : 0));
+  const list = DATA.sesi.filter(s => sShow(s, ksel()))
+  .sort((a, b) => ((sts[b.id] || {}).open ? 1 : 0) - ((sts[a.id] || {}).open ? 1 : 0));
+  if (!list.length) box.innerHTML = '<p class="empty">Belum ada sesi untuk kelas ini.</p>';
   list.forEach(s => {
     const st = sts[s.id] || {};
     const card = document.createElement("article");
@@ -185,7 +192,7 @@ function renderSessions(sts) {
       b.type = "button";
       b.className = "vitem" + (cur && cur.sid === s.id && cur.idx === i ? " playing" : "");
       b.disabled = !st.open;
-      const meta = [kelasOn() && kelasSel === "semua" ? kelasNama(DATA.kelas, v.kelas) : "", v.pemateri].filter(Boolean).join(" · ");
+      const meta = v.pemateri || "";
       b.innerHTML = `${svg(st.open ? IC.play : IC.lock, 18)}<span>${esc(v.judul || "Video")}${meta ? `<small>${esc(meta)}</small>` : ""}</span>`;
       b.onclick = () => play(s.id, i);
       li.appendChild(b);
@@ -386,7 +393,7 @@ function updatePanel(sts, os, T) {
     return;
   }
   let best = null;
-  DATA.sesi.forEach(s => { const st = sts[s.id]; if (st.next && (!best || st.next < sts[best.id].next)) best = s; });
+  DATA.sesi.forEach(s => { if (!sShow(s, ksel())) return; const st = sts[s.id]; if (st.next && (!best || st.next < sts[best.id].next)) best = s; });
   $("#lockNext").textContent = best ? `Sesi berikutnya: ${best.nama}, ${fmtNext(sts[best.id].next, T)}` : "Belum ada sesi terjadwal.";
   $("#lockCount").textContent = best ? `Dimulai dalam ${fmtDur(sts[best.id].next - T)}` : "";
   $("#lockNote").textContent = endedNote;
@@ -395,9 +402,13 @@ function tick() {
   const T = now();
   updateClock(T);
   updateNotice(T);
-  const sts = {};
+   const sts = {};
   let os = null;
-  DATA.sesi.forEach(s => { sts[s.id] = status(s, T); if (sts[s.id].open && !os) os = s; });
+  DATA.sesi.forEach(s => { sts[s.id] = status(s, T); if (sts[s.id].open && !os && sShow(s, ksel())) os = s; });
+  if (cur) {
+    const cs0 = DATA.sesi.find(x => x.id === cur.sid);
+    if (!cs0 || !sShow(cs0, ksel())) stopPlayback("Sesi ini tidak lagi tersedia untuk kelas Anda.");
+  }
   if (cur) {
     const cs = sts[cur.sid];
     if (!cs || !cs.open) stopPlayback("Waktu sesi telah habis dan video dihentikan. Sampai jumpa di sesi berikutnya.");
@@ -468,7 +479,7 @@ async function init() {
   seek.addEventListener("pointercancel", () => { dragging = false; });
 
   $("#btnStart").onclick = () => {
-    const os = DATA.sesi.find(s => status(s, now()).open);
+    const os = DATA.sesi.find(s => sShow(s, ksel()) && status(s, now()).open);
     const i = os ? os.video.findIndex(v => vShow(v, ksel())) : -1;
     if (os && i >= 0) play(os.id, i);
   };
