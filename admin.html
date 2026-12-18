@@ -46,7 +46,11 @@ textarea{min-height:90px;resize:vertical}
 
 /* filter dan daftar kelas */
 .kfbox{padding:14px 20px}
-#kelasList{display:grid;gap:8px;margin-top:8px}
+#kelasList{margin-top:8px}
+.krow{display:grid;grid-template-columns:1fr auto auto auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.krow.off{opacity:.6}
+.kinfo{color:var(--muted);font-size:13px}
+@media(max-width:700px){.krow{grid-template-columns:1fr}}
 
 /* sesi */
 .sesi{padding:0;overflow:hidden}
@@ -146,7 +150,7 @@ kbd{background:var(--mist);border:1px solid var(--line);border-radius:4px;paddin
 
   <section id="p-sesi" hidden>
     <div class="box kfbox">
-      <div class="lbl" style="margin-top:0">Tampilkan video untuk kelas</div>
+      <div class="lbl" style="margin-top:0">Tampilkan sesi untuk kelas</div>
       <div class="days" id="kfBar"></div>
     </div>
     <div id="sesiBox"></div>
@@ -165,7 +169,8 @@ kbd{background:var(--mist);border:1px solid var(--line);border-radius:4px;paddin
     </div>
     <div class="box">
       <h2>Kelas</h2>
-      <p class="help">Nama kelas yang bisa dipilih peserta dan dipasang pada tiap video. Video tanpa kelas tampil di semua kelas.</p>
+      <p class="help">Tiap kelas bisa punya sesi dan video sendiri (atur di tab Jadwal dan video, pilihan "Untuk kelas"). Sesi "Semua kelas" tampil di setiap kelas. Kelas nonaktif tidak tampil di website.</p>
+      <label class="sw"><input id="kelasOn" type="checkbox"><i></i>Tampilkan pilihan kelas di website</label>
       <div id="kelasList"></div>
       <div class="actions"><button class="ghost" id="btnAddKelas" type="button">Tambah kelas</button></div>
     </div>
@@ -173,7 +178,7 @@ kbd{background:var(--mist);border:1px solid var(--line);border-radius:4px;paddin
   <div class="msg" id="msg2" role="status"></div>
 </div>
 
-<script src="common.js?v=5"></script>
+<script src="common.js?v=7"></script>
 <script>
 const $ = s => document.querySelector(s);
 const el = (t, a = {}, ...k) => {
@@ -193,7 +198,7 @@ const toMin = t => { const [h, m] = String(t || "0:0").split(":").map(Number); r
 const ORDER = [1, 2, 3, 4, 5, 6, 0];
 
 let D = null, sha = null, dirty = false, connected = false;
-let kf = "semua"; // filter kelas pada daftar video
+let kf = "semua"; // filter kelas pada daftar sesi
 
 /* ---------- status & pesan ---------- */
 function setState() {
@@ -261,8 +266,10 @@ async function ghError(r, aksi) {
 
 function open_(data, isConnected) {
   D = data; connected = isConnected; dirty = false;
-  D.sesi = (D.sesi || []).map(s => ({ ...s, video: s.video || [], hari: s.hari || [] }));
-  D.kelas = (D.kelas && D.kelas.length) ? D.kelas : JSON.parse(JSON.stringify(DEFAULT.kelas));
+  D.sesi = (D.sesi || []).map(s => ({ ...s, kelas: s.kelas || "", video: s.video || [], hari: s.hari || [] }));
+  D.kelas = Array.isArray(D.kelas) ? D.kelas : JSON.parse(JSON.stringify(DEFAULT.kelas));
+  D.kelas = D.kelas.map(k => ({ ...k, aktif: k.aktif !== false }));
+  D.tampilkanKelas = D.tampilkanKelas === true;
   if (kf !== "semua" && !D.kelas.some(k => k.id === kf)) kf = "semua";
   for (const t of ["sesi", "tampil"]) $("#t-" + t).disabled = false;
   renderKf(); renderKelasAdmin(); renderSesi(); renderTampil(); setState(); showTab("sesi");
@@ -304,30 +311,58 @@ function renderTampil() {
 
 /* ---------- kelas ---------- */
 function renderKf() {
-  $("#kfBar").replaceChildren(...[{ id: "semua", nama: "Semua" }, ...D.kelas].map(k =>
+  $("#kfBar").replaceChildren(...[{ id: "semua", nama: "Semua", aktif: true }, ...D.kelas].map(k =>
     el("button", { type: "button", class: "day" + (k.id === kf ? " on" : ""), "aria-pressed": k.id === kf,
-      onclick: () => { kf = k.id; renderKf(); renderSesi(); } }, k.nama)));
+      onclick: () => { kf = k.id; renderKf(); renderSesi(); } }, k.nama + (k.aktif ? "" : " (nonaktif)"))));
 }
+const cnt = id => ({
+  sesi: D.sesi.filter(s => s.kelas === id).length,
+  video: D.sesi.reduce((n, s) => n + s.video.filter(v => v.kelas === id).length, 0)
+});
 function renderKelasAdmin() {
-  $("#kelasList").replaceChildren(...D.kelas.map(k =>
-    el("input", { type: "text", value: k.nama, "aria-label": "Nama kelas",
-      oninput: e => { k.nama = e.target.value; touch(); },
-      onchange: () => { renderKf(); renderSesi(); } })));
+  const cb = $("#kelasOn");
+  cb.checked = D.tampilkanKelas;
+  cb.onchange = e => { D.tampilkanKelas = e.target.checked; touch(); };
+  const move = (i, d) => { const j = i + d; [D.kelas[i], D.kelas[j]] = [D.kelas[j], D.kelas[i]]; renderKelasAdmin(); renderKf(); touch(); };
+  const rows = D.kelas.map((k, i) => {
+    const c = cnt(k.id);
+    return el("div", { class: "krow" + (k.aktif ? "" : " off") },
+      el("input", { type: "text", value: k.nama, "aria-label": "Nama kelas",
+        oninput: e => { k.nama = e.target.value; touch(); },
+        onchange: () => { renderKf(); renderSesi(); } }),
+      el("label", { class: "sw" },
+        el("input", { type: "checkbox", checked: k.aktif, onchange: e => { k.aktif = e.target.checked; renderKelasAdmin(); renderKf(); renderSesi(); touch(); } }),
+        el("i"), "Aktif"),
+      el("span", { class: "kinfo" }, `${c.sesi} sesi, ${c.video} video khusus`),
+      el("span", {},
+        el("button", { class: "mini", type: "button", title: "Naik", disabled: i === 0, onclick: () => move(i, -1) }, "↑"), " ",
+        el("button", { class: "mini", type: "button", title: "Turun", disabled: i === D.kelas.length - 1, onclick: () => move(i, 1) }, "↓"), " ",
+        el("button", { class: "mini del", type: "button", onclick: () => {
+          const c2 = cnt(k.id);
+          if (!confirm(`Hapus kelas "${k.nama}" beserta ${c2.sesi} sesi dan ${c2.video} video khusus kelas ini?`)) return;
+          D.sesi = D.sesi.filter(s => s.kelas !== k.id);
+          D.sesi.forEach(s => { s.video = s.video.filter(v => v.kelas !== k.id); });
+          D.kelas.splice(i, 1);
+          if (kf === k.id) kf = "semua";
+          renderKelasAdmin(); renderKf(); renderSesi(); touch();
+        } }, "Hapus")));
+  });
+  $("#kelasList").replaceChildren(...(rows.length ? rows : [el("div", { class: "empty-st" }, "Belum ada kelas.")]));
 }
 $("#btnAddKelas").onclick = () => {
   if (!D) return;
   let id = "kelas", n = 1; while (D.kelas.some(k => k.id === id)) id = "kelas-" + (++n);
-  D.kelas.push({ id, nama: "Kelas baru" });
+  D.kelas.push({ id, nama: "Kelas baru", aktif: true });
   renderKelasAdmin(); renderKf(); renderSesi(); touch();
 };
 
 /* ---------- sesi ---------- */
-const slug = n => String(n).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "sesi";
 function overlaps() {
   const out = [], iv = s => { const a = toMin(s.mulai), b = toMin(s.selesai); return b > a ? [[a, b]] : [[a, 1440], [0, b]]; };
   const act = D.sesi.filter(s => s.aktif !== false && s.mulai && s.selesai && s.mulai !== s.selesai);
   for (let i = 0; i < act.length; i++) for (let j = i + 1; j < act.length; j++) {
     const A = act[i], B = act[j];
+    if (A.kelas && B.kelas && A.kelas !== B.kelas) continue;   // beda kelas tidak bentrok
     if (!A.hari.some(h => B.hari.includes(h))) continue;
     if (iv(A).some(([a1, a2]) => iv(B).some(([b1, b2]) => a1 < b2 && b1 < a2))) out.push([A.id, B.id, A.nama, B.nama]);
   }
@@ -338,13 +373,18 @@ function daysText(h) {
   if (!h.length) return "Tidak ada hari aktif";
   return ORDER.filter(i => h.includes(i)).map(i => HARI[i]).join(", ");
 }
-function sumText(s) { return `${hm(s.mulai)} sampai ${hm(s.selesai)} WIB. ${daysText(s.hari)}. ${s.video.length} video.`; }
+function sumText(s) {
+  const kn = s.kelas ? (kelasNama(D.kelas, s.kelas) || "kelas dihapus") : "Semua kelas";
+  return `${kn}. ${hm(s.mulai)} sampai ${hm(s.selesai)} WIB. ${daysText(s.hari)}. ${s.video.length} video.`;
+}
 
 function renderSesi() {
   const box = $("#sesiBox"); box.replaceChildren();
   if (!D.sesi.length) box.append(el("div", { class: "box empty-st" }, "Belum ada sesi. Klik Tambah sesi untuk memulai."));
-  const ov = overlaps();
+  const shownCount = D.sesi.filter(s => kf === "semua" || !s.kelas || s.kelas === kf).length;
+  if (D.sesi.length && !shownCount) box.append(el("div", { class: "box empty-st" }, "Belum ada sesi untuk kelas ini. Klik Tambah sesi."));
   D.sesi.forEach((s, si) => {
+    if (kf !== "semua" && s.kelas && s.kelas !== kf) return;
     const sum = el("p", { class: "sum" }, sumText(s));
     const refresh = () => { sum.textContent = sumText(s); touch(); };
     const card = el("section", { class: "box sesi" + (s.aktif === false ? " off" : "") });
@@ -356,7 +396,7 @@ function renderSesi() {
     const mv = el("span", {},
       el("button", { class: "mini", type: "button", title: "Pindah ke atas", disabled: si === 0, onclick: () => { [D.sesi[si - 1], D.sesi[si]] = [D.sesi[si], D.sesi[si - 1]]; renderSesi(); touch(); } }, "↑"), " ",
       el("button", { class: "mini", type: "button", title: "Pindah ke bawah", disabled: si === D.sesi.length - 1, onclick: () => { [D.sesi[si + 1], D.sesi[si]] = [D.sesi[si], D.sesi[si + 1]]; renderSesi(); touch(); } }, "↓"), " ",
-      el("button", { class: "mini del", type: "button", onclick: () => { if (confirm(`Hapus ${s.nama || "sesi ini"} beserta ${s.video.length} videonya?`)) { D.sesi.splice(si, 1); renderSesi(); touch(); } } }, "Hapus sesi"));
+      el("button", { class: "mini del", type: "button", onclick: () => { if (confirm(`Hapus ${s.nama || "sesi ini"} beserta ${s.video.length} videonya?`)) { D.sesi.splice(si, 1); renderKelasAdmin(); renderSesi(); touch(); } } }, "Hapus sesi"));
     card.append(el("div", { class: "s-top" }, nameIn, sw, mv, sum));
 
     const warn = el("div");
@@ -374,8 +414,17 @@ function renderSesi() {
     const preset = (t, arr) => el("button", { class: "link", type: "button", onclick: () => { s.hari = [...arr]; drawDays(); renderWarn(); refresh(); } }, t);
 
     const timeChange = k => e => { s[k] = e.target.value; renderWarn(); refresh(); };
+
+    /* pilihan kelas untuk sesi ini */
+    const sk = el("select", { "aria-label": "Kelas sesi",
+      onchange: e => { s.kelas = e.target.value; renderKelasAdmin(); renderSesi(); touch(); } },
+      el("option", { value: "" }, "Semua kelas"),
+      ...D.kelas.map(k => el("option", { value: k.id }, k.nama + (k.aktif ? "" : " (nonaktif)"))));
+    sk.value = s.kelas || "";
+
     const body = el("div", { class: "s-body" },
       warn,
+      el("label", {}, "Untuk kelas"), sk,
       el("div", { class: "row" },
         el("div", {}, el("label", {}, "Mulai (WIB)"), el("input", { type: "time", value: s.mulai, oninput: timeChange("mulai") })),
         el("div", {}, el("label", {}, "Selesai (WIB)"), el("input", { type: "time", value: s.selesai, oninput: timeChange("selesai") }))),
@@ -393,7 +442,7 @@ function renderSesi() {
     draw();
     body.append(list);
 
-    const newKelas = () => kf === "semua" ? "" : kf;
+    const newKelas = () => "";   // video mengikuti kelas sesinya
     const addBtn = el("button", { class: "ghost", type: "button", onclick: () => { s.video.push({ judul: "", pemateri: "", url: "", kelas: newKelas() }); draw(); refresh(); const r = list.querySelectorAll('input[data-f="url"]'); r[r.length - 1]?.focus(); } }, "Tambah video");
     const ta = el("textarea", { placeholder: "Satu link per baris. Untuk memberi judul: Judul | link\nContoh:\nKajian Tafsir | https://youtu.be/xxxxxxxxxxx" });
     const bulk = el("details", { class: "bulk" }, el("summary", {}, "Tempel banyak link sekaligus"), ta,
@@ -429,9 +478,9 @@ function videoRow(s, v, i, draw, refresh) {
     onchange: () => lookupTitles(s, null) });
   if (v.url && !ytId(v.url)) { urlIn.classList.add("bad"); err.textContent = "Link YouTube tidak valid."; }
 
-  /* pilihan kelas untuk video ini */
+  /* pilihan kelas khusus video (opsional; biasanya cukup lewat kelas sesi) */
   const ksel = el("select", { "aria-label": "Kelas video",
-    onchange: e => { v.kelas = e.target.value === "semua" ? "" : e.target.value; touch(); draw(); } },
+    onchange: e => { v.kelas = e.target.value === "semua" ? "" : e.target.value; renderKelasAdmin(); touch(); draw(); } },
     el("option", { value: "semua" }, "Semua kelas"),
     ...D.kelas.map(k => el("option", { value: k.id }, k.nama)));
   ksel.value = v.kelas || "semua";
@@ -477,9 +526,10 @@ async function lookupTitles(s, redraw) {
 }
 
 $("#btnAddSesi").onclick = () => {
+  if (!D) return;
   let id = "sesi", n = 1; while (D.sesi.some(s => s.id === id)) id = "sesi-" + (++n);
-  D.sesi.push({ id, nama: "Sesi baru", mulai: "16:00", selesai: "17:00", hari: [0,1,2,3,4,5,6], aktif: true, video: [] });
-  renderSesi(); touch();
+  D.sesi.push({ id, nama: "Sesi baru", kelas: kf === "semua" ? "" : kf, mulai: "16:00", selesai: "17:00", hari: [0,1,2,3,4,5,6], aktif: true, video: [] });
+  renderKelasAdmin(); renderSesi(); touch();
   window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
 };
 
@@ -487,6 +537,7 @@ $("#btnAddSesi").onclick = () => {
 function validate() {
   if (!D.sesi.length) return "Tambahkan minimal satu sesi.";
   if (D.kelas.some(k => !k.nama.trim())) return "Ada kelas yang belum diberi nama.";
+  if (D.tampilkanKelas && !D.kelas.some(k => k.aktif)) return "Pilihan kelas diaktifkan, tetapi belum ada kelas yang aktif.";
   const ids = new Set();
   for (const s of D.sesi) {
     const nm = s.nama || "(tanpa nama)";
