@@ -3,28 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#093A2C">
+<meta name="theme-color" content="#0B6B34">
 <title>Asrama Online Al-Qur'an Sulthon Aulia Boarding School</title>
+<link rel="icon" href="logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="hero">
-  <div class="wrap hero-in">
-    <div>
-      <p class="bismillah" lang="ar" dir="rtl">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
-      <h1 id="judul">Asrama Online Al-Qur'an Sulthon Aulia Boarding School</h1>
-      <p class="sub" id="subjudul"></p>
-    </div>
-    <div class="clockbox">
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="./" aria-label="Beranda">
+      <img src="logo.png" alt="Logo Sulthon Aulia Boarding School" class="logo" width="56" height="56" onerror="this.style.display='none'">
+      <span class="brand-text">
+        <strong id="judul">Asrama Online Al-Qur'an</strong>
+        <small id="subjudul">Sulthon Aulia Boarding School</small>
+      </span>
+    </a>
+    <div class="clockbox" aria-live="off">
       <div class="clock" id="clock">--:--:--</div>
       <div class="date" id="date"></div>
-      <div class="tz">Waktu Indonesia Barat</div>
     </div>
   </div>
 </header>
+
 <div class="notice" id="notice" hidden></div>
 
 <main class="wrap layout">
@@ -36,31 +40,44 @@
         <div class="panel" id="panel">
           <div id="pLock">
             <div class="lockicon" id="lockIcon"></div>
-            <h3>Video sedang terkunci</h3>
+            <h2>Video terkunci</h2>
             <p id="lockNext">Memuat jadwal...</p>
             <p class="big" id="lockCount"></p>
             <p class="note" id="lockNote"></p>
           </div>
           <div id="pIdle" hidden>
-            <h3 id="idleTitle"></h3>
+            <h2 id="idleTitle"></h2>
             <p id="idleSub"></p>
             <button class="btn" id="btnStart" type="button">Mulai menonton</button>
             <p class="note" id="idleNote"></p>
           </div>
         </div>
       </div>
+
       <div class="bar">
-        <button class="ibtn" id="btnPlay" type="button" aria-label="Putar atau jeda" disabled></button>
-        <div class="meta">
-          <div class="now" id="nowTitle">Belum ada video diputar</div>
-          <div class="prog"><i id="prog"></i></div>
+        <div class="seekrow">
+          <span class="tm" id="tCur">0:00</span>
+          <input class="range seek" id="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Posisi video" disabled>
+          <span class="tm" id="tDur">0:00</span>
         </div>
-        <span class="left" id="left"></span>
-        <button class="ibtn" id="btnMute" type="button" aria-label="Bisukan suara" disabled></button>
-        <button class="ibtn" id="btnFull" type="button" aria-label="Layar penuh"></button>
+        <div class="ctrls">
+          <button class="ibtn" id="btnPlay" type="button" aria-label="Putar atau jeda" title="Putar / Jeda (Spasi)" disabled></button>
+          <button class="ibtn" id="btnBack" type="button" aria-label="Mundur 10 detik" title="Mundur 10 detik (←)" disabled></button>
+          <button class="ibtn" id="btnMute" type="button" aria-label="Bisukan suara" title="Bisukan (M)"></button>
+          <input class="range vol" id="vol" type="range" min="0" max="100" value="80" step="1" aria-label="Volume">
+          <span class="grow"></span>
+          <span class="left" id="left"></span>
+          <button class="chip" id="btnSpeed" type="button" title="Kecepatan putar" aria-label="Kecepatan putar" disabled>1x</button>
+          <button class="ibtn" id="btnFull" type="button" aria-label="Layar penuh" title="Layar penuh (F)"></button>
+        </div>
       </div>
     </div>
-    <p class="hint">Video hanya bisa diputar pada jam sesi. Pemutaran berhenti otomatis saat sesi berakhir, dan layar tidak bisa digeser maju.</p>
+
+    <div class="nowrow">
+      <p class="eyebrow">Sedang diputar</p>
+      <h2 class="now" id="nowTitle">Belum ada video diputar</h2>
+    </div>
+    <p class="hint">Video hanya bisa diputar pada jam sesi dan berhenti otomatis saat sesi berakhir. Anda boleh mundur dan mengulang, tetapi tidak bisa melompat ke bagian yang belum ditonton.</p>
   </section>
 
   <aside aria-label="Jadwal sesi">
@@ -70,8 +87,9 @@
 </main>
 
 <footer>
-  <div class="wrap">Sulthon Aulia Boarding School. Jazakumullahu khairan telah belajar bersama kami. <a href="admin.html">Admin</a></div>
+  <div class="wrap">Sulthon Aulia Boarding School &middot; Jazakumullahu khairan telah belajar bersama kami. <a href="admin.html">Admin</a></div>
 </footer>
+
 <script src="common.js"></script>
 <script src="app.js"></script>
 </body>
