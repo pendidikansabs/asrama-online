@@ -1,0 +1,10 @@
+{
+  "judul": "Asrama Online Al-Qur'an Sulthon Aulia Boarding School",
+  "subjudul": "Belajar dan mengaji bersama, sesuai jadwal sesi",
+  "pengumuman": "",
+  "sesi": [
+    { "id": "pagi",  "nama": "Sesi Pagi",  "mulai": "05:00", "selesai": "07:00", "hari": [0,1,2,3,4,5,6], "aktif": true, "video": [] },
+    { "id": "siang", "nama": "Sesi Siang", "mulai": "13:00", "selesai": "15:00", "hari": [0,1,2,3,4,5,6], "aktif": true, "video": [] },
+    { "id": "malam", "nama": "Sesi Malam", "mulai": "19:30", "selesai": "21:30", "hari": [0,1,2,3,4,5,6], "aktif": true, "video": [] }
+  ]
+}

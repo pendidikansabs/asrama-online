@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin - Asrama Online Al-Qur'an</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+.adm{max-width:900px;margin:0 auto;padding:24px 16px 60px}
+.adm h1{color:var(--emerald);font-size:34px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin:16px 0}
+.box h2{font-size:24px;color:var(--emerald);margin-bottom:10px}
+label{display:block;font-size:14px;font-weight:500;margin:10px 0 4px}
+input[type=text],input[type=password],input[type=time],textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.days{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.day{padding:5px 12px;border:1px solid var(--line);border-radius:999px;background:#fff;font-size:14px}
+.day.on{background:var(--emerald);border-color:var(--emerald);color:#fff}
+.vrow{display:grid;grid-template-columns:1fr 1fr 1.6fr auto;gap:8px;align-items:center;margin-top:8px}
+@media(max-width:700px){.vrow{grid-template-columns:1fr}}
+.mini{background:var(--mist);border:0;border-radius:8px;padding:7px 10px}
+.mini.del{color:var(--danger)}
+.sec{background:var(--emerald);color:#fff;border:0;border-radius:999px;padding:10px 24px;font-weight:700}
+.sec.alt{background:var(--mist);color:var(--ink)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.chk{display:flex;gap:8px;align-items:center;font-weight:400}
+.msg{margin-top:10px;font-size:14px}
+.err{color:var(--danger)}.okc{color:var(--emerald)}
+small.h{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="adm">
+  <h1>Admin: jadwal dan video</h1>
+  <p><a href="index.html">Kembali ke website</a></p>
+
+  <section class="box">
+    <h2>Koneksi GitHub</h2>
+    <small class="h">Perubahan disimpan langsung ke file data.json di repository. Token hanya dipakai di browser ini.</small>
+    <div class="row">
+      <div><label for="owner">Pemilik (username GitHub)</label><input id="owner" type="text"></div>
+      <div><label for="repo">Nama repository</label><input id="repo" type="text"></div>
+      <div><label for="branch">Branch</label><input id="branch" type="text" value="main"></div>
+    </div>
+    <label for="token">Token GitHub (izin Contents: read and write)</label>
+    <input id="token" type="password" autocomplete="off">
+    <label class="chk"><input id="remember" type="checkbox"> Ingat di perangkat ini</label>
+    <div class="actions"><button class="sec" id="btnLoad" type="button">Muat data</button></div>
+    <div class="msg" id="msg1"></div>
+  </section>
+
+  <div id="editor" hidden>
+    <section class="box">
+      <h2>Tampilan umum</h2>
+      <label for="judul">Judul website</label><input id="judul" type="text">
+      <label for="sub">Subjudul</label><input id="sub" type="text">
+      <label for="peng">Pengumuman (kosongkan bila tidak ada)</label><input id="peng" type="text">
+    </section>
+    <div id="sesiBox"></div>
+    <div class="actions">
+      <button class="sec" id="btnSave" type="button">Simpan ke GitHub</button>
+      <button class="sec alt" id="btnDl" type="button">Unduh data.json</button>
+    </div>
+    <div class="msg" id="msg2"></div>
+  </div>
+</div>
+<script src="common.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const el = (t, a = {}, ...k) => {
+  const e = document.createElement(t);
+  for (const [n, v] of Object.entries(a)) {
+    if (n === "class") e.className = v;
+    else if (n.startsWith("on") || n === "value" || n === "checked") e[n] = v;
+    else e.setAttribute(n, v);
+  }
+  k.flat().forEach(c => e.append(c && c.nodeType ? c : document.createTextNode(c ?? "")));
+  return e;
+};
+let D = null, sha = null;
+const b64 = s => btoa(unescape(encodeURIComponent(s)));
+const unb64 = s => decodeURIComponent(escape(atob(s.replace(/\n/g, ""))));
+const say = (sel, t, bad) => { const m = $(sel); m.textContent = t; m.className = "msg " + (bad ? "err" : "okc"); };
+
+/* isi otomatis dari alamat github.io */
+(() => {
+  const m = location.hostname.match(/^(.+)\.github\.io$/);
+  if (m) { $("#owner").value = m[1]; $("#repo").value = location.pathname.split("/")[1] || ""; }
+  const sv = JSON.parse(localStorage.getItem("asrama-admin") || "null");
+  if (sv) { $("#owner").value = sv.owner || $("#owner").value; $("#repo").value = sv.repo || $("#repo").value; $("#branch").value = sv.branch || "main"; $("#token").value = sv.token || ""; $("#remember").checked = true; }
+})();
+
+const cfg = () => ({ owner: $("#owner").value.trim(), repo: $("#repo").value.trim(), branch: $("#branch").value.trim() || "main", token: $("#token").value.trim() });
+const api = c => `https://api.github.com/repos/${c.owner}/${c.repo}/contents/data.json`;
+const hdr = c => ({ Authorization: "Bearer " + c.token, Accept: "application/vnd.github+json" });
+
+$("#btnLoad").onclick = async () => {
+  const c = cfg();
+  if (!c.owner || !c.repo || !c.token) return say("#msg1", "Isi pemilik, repository, dan token terlebih dahulu.", true);
+  if ($("#remember").checked) localStorage.setItem("asrama-admin", JSON.stringify(c)); else localStorage.removeItem("asrama-admin");
+  say("#msg1", "Memuat...");
+  try {
+    const r = await fetch(api(c) + "?ref=" + encodeURIComponent(c.branch), { headers: hdr(c) });
+    if (r.status === 404) { D = JSON.parse(JSON.stringify(DEFAULT)); sha = null; say("#msg1", "data.json belum ada, memakai data bawaan. Simpan untuk membuatnya."); }
+    else if (!r.ok) throw new Error(r.status === 401 ? "Token tidak valid atau kedaluwarsa." : "Gagal memuat (kode " + r.status + ").");
+    else { const j = await r.json(); D = JSON.parse(unb64(j.content)); sha = j.sha; say("#msg1", "Data dimuat."); }
+    render();
+  } catch (e) { say("#msg1", e.message, true); }
+};
+
+function render() {
+  $("#editor").hidden = false;
+  D.sesi.forEach(s => { s.video = s.video || []; s.hari = s.hari || []; });
+  $("#judul").value = D.judul || ""; $("#sub").value = D.subjudul || ""; $("#peng").value = D.pengumuman || "";
+  $("#judul").oninput = e => D.judul = e.target.value;
+  $("#sub").oninput = e => D.subjudul = e.target.value;
+  $("#peng").oninput = e => D.pengumuman = e.target.value;
+  const box = $("#sesiBox"); box.innerHTML = "";
+  D.sesi.forEach(s => {
+    const days = el("div", { class: "days" }, [1,2,3,4,5,6,0].map(i =>
+      el("button", { type: "button", class: "day" + (s.hari.includes(i) ? " on" : ""), onclick: e => {
+        s.hari = s.hari.includes(i) ? s.hari.filter(x => x !== i) : [...s.hari, i].sort();
+        e.target.classList.toggle("on");
+      } }, HARI[i])));
+    const vids = el("div");
+    const drawV = () => {
+      vids.innerHTML = "";
+      s.video.forEach((v, i) => vids.append(el("div", { class: "vrow" },
+        el("input", { type: "text", placeholder: "Judul video", value: v.judul || "", oninput: e => v.judul = e.target.value }),
+        el("input", { type: "text", placeholder: "Pemateri (opsional)", value: v.pemateri || "", oninput: e => v.pemateri = e.target.value }),
+        el("input", { type: "text", placeholder: "Link YouTube", value: v.url || "", oninput: e => v.url = e.target.value }),
+        el("span", {},
+          el("button", { class: "mini", type: "button", title: "Naik", onclick: () => { if (i) { [s.video[i-1], s.video[i]] = [s.video[i], s.video[i-1]]; drawV(); } } }, "↑"),
+          " ",
+          el("button", { class: "mini", type: "button", title: "Turun", onclick: () => { if (i < s.video.length - 1) { [s.video[i+1], s.video[i]] = [s.video[i], s.video[i+1]]; drawV(); } } }, "↓"),
+          " ",
+          el("button", { class: "mini del", type: "button", onclick: () => { s.video.splice(i, 1); drawV(); } }, "Hapus")))));
+    };
+    drawV();
+    box.append(el("section", { class: "box" },
+      el("h2", {}, s.nama),
+      el("label", { class: "chk" }, el("input", { type: "checkbox", checked: s.aktif !== false, onchange: e => s.aktif = e.target.checked }), "Sesi aktif"),
+      el("div", { class: "row" },
+        el("div", {}, el("label", {}, "Nama sesi"), el("input", { type: "text", value: s.nama, oninput: e => s.nama = e.target.value })),
+        el("div", {}, el("label", {}, "Mulai (WIB)"), el("input", { type: "time", value: s.mulai, oninput: e => s.mulai = e.target.value })),
+        el("div", {}, el("label", {}, "Selesai (WIB)"), el("input", { type: "time", value: s.selesai, oninput: e => s.selesai = e.target.value }))),
+      el("label", {}, "Hari aktif"), days,
+      el("label", {}, "Video (diputar berurutan)"), vids,
+      el("div", { class: "actions" }, el("button", { class: "sec alt", type: "button", onclick: () => { s.video.push({ judul: "", pemateri: "", url: "" }); drawV(); } }, "Tambah video"))));
+  });
+}
+
+function validate() {
+  for (const s of D.sesi) {
+    if (!s.mulai || !s.selesai) return `${s.nama}: jam mulai dan selesai wajib diisi.`;
+    if (s.mulai === s.selesai) return `${s.nama}: jam mulai dan selesai tidak boleh sama.`;
+    for (const v of s.video) if (!ytId(v.url)) return `${s.nama}: link YouTube "${v.judul || v.url || "(kosong)"}" tidak valid.`;
+  }
+  return "";
+}
+$("#btnSave").onclick = async () => {
+  const bad = validate(); if (bad) return say("#msg2", bad, true);
+  const c = cfg();
+  const body = { message: "Perbarui jadwal dan video", content: b64(JSON.stringify(D, null, 2) + "\n"), branch: c.branch };
+  if (sha) body.sha = sha;
+  say("#msg2", "Menyimpan...");
+  try {
+    const r = await fetch(api(c), { method: "PUT", headers: { ...hdr(c), "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error(r.status === 409 || r.status === 422 ? "Data di GitHub sudah berubah. Klik Muat data lalu ulangi." : "Gagal menyimpan (kode " + r.status + ").");
+    sha = (await r.json()).content.sha;
+    say("#msg2", "Tersimpan. Website akan menampilkan perubahan dalam 1 sampai 2 menit.");
+  } catch (e) { say("#msg2", e.message, true); }
+};
+$("#btnDl").onclick = () => {
+  const a = el("a", { href: URL.createObjectURL(new Blob([JSON.stringify(D, null, 2)], { type: "application/json" })), download: "data.json" });
+  a.click();
+};
+</script>
+</body>
+</html>
