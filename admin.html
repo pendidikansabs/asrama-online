@@ -3,87 +3,473 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
 <meta name="theme-color" content="#093A2C">
-<title>Asrama Online Al-Qur'an Sulthon Aulia Boarding School</title>
+<title>Admin - Asrama Online Al-Qur'an</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<style>
+body{padding-bottom:80px}
+.topbar{position:sticky;top:0;z-index:20;background:var(--deep);color:#fff;border-bottom:3px solid var(--gold)}
+.topbar .wrap{display:flex;align-items:center;gap:14px;padding:10px 0;flex-wrap:wrap}
+.topbar h1{font-size:24px;flex:1;min-width:180px;line-height:1.2}
+.topbar a{color:var(--gold-soft);font-size:14px}
+.state{font-size:13px;padding:3px 12px;border-radius:999px;background:rgba(255,255,255,.12);color:#E6F1EB}
+.state.dirty{background:var(--gold);color:#201700;font-weight:700}
+.state.ok{background:var(--leaf);color:#fff}
+.btn.sm{margin:0;padding:8px 20px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:8px 18px;font-weight:500}
+.ghost:hover:not(:disabled){background:var(--mist)}
+.topbar .ghost{color:#fff;border-color:rgba(255,255,255,.3)}
+.topbar .ghost:hover:not(:disabled){background:rgba(255,255,255,.12)}
+
+.tabs{display:flex;gap:4px;margin:22px 0 0;border-bottom:1px solid var(--line);overflow-x:auto}
+.tab{background:none;border:0;padding:10px 18px;font-weight:500;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tab[aria-selected=true]{color:var(--emerald);border-bottom-color:var(--gold);font-weight:700}
+.tab:disabled{opacity:.4;cursor:not-allowed}
+
+.box{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin:18px 0}
+.box h2{font-size:26px;color:var(--emerald);margin-bottom:4px}
+.help{color:var(--muted);font-size:14px;margin:0 0 12px}
+label,.lbl{display:block;font-size:14px;font-weight:500;margin:12px 0 4px}
+input[type=text],input[type=password],input[type=time],textarea,select{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff;color:var(--ink)}
+input:invalid,.bad{border-color:var(--danger)!important}
+textarea{min-height:90px;resize:vertical}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.msg{margin-top:10px;font-size:14px;min-height:1.4em}
+.err{color:var(--danger)}.okc{color:var(--emerald)}
+.chk{display:flex;gap:8px;align-items:center;font-weight:400}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+
+/* sesi */
+.sesi{padding:0;overflow:hidden}
+.sesi.off{opacity:.7}
+.s-top{display:flex;gap:14px;align-items:center;padding:16px 20px;background:var(--mist);flex-wrap:wrap}
+.s-top .name{flex:1;min-width:160px;font:700 22px Amiri,serif;color:var(--emerald);background:transparent;border:1px solid transparent;padding:4px 8px}
+.s-top .name:hover,.s-top .name:focus{background:#fff;border-color:var(--line)}
+.sum{color:var(--muted);font-size:14px;width:100%;margin:0}
+.sw{position:relative;display:inline-flex;align-items:center;gap:8px;font-weight:500;margin:0;cursor:pointer}
+.sw input{position:absolute;opacity:0}
+.sw i{width:42px;height:24px;border-radius:999px;background:#B9C9C0;position:relative;transition:background .15s}
+.sw i::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw input:checked+i{background:var(--emerald)}
+.sw input:checked+i::after{transform:translateX(18px)}
+.sw input:focus-visible+i{outline:3px solid var(--gold);outline-offset:2px}
+.s-body{padding:6px 20px 18px}
+.days{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.day{padding:5px 14px;border:1px solid var(--line);border-radius:999px;background:#fff;font-size:14px;color:var(--ink)}
+.day.on{background:var(--emerald);border-color:var(--emerald);color:#fff}
+.presets{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.link{background:none;border:0;color:var(--emerald);text-decoration:underline;padding:2px 4px;font-size:14px}
+.warn{background:#FBEFD3;color:#5B4108;border-radius:8px;padding:8px 12px;font-size:14px;margin-top:10px}
+
+.vrow{display:grid;grid-template-columns:24px 112px 1fr auto;gap:10px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
+.vrow.drag{opacity:.4}
+.vrow.over{box-shadow:0 -3px 0 var(--gold)}
+.grip{cursor:grab;color:var(--muted);font-size:20px;line-height:1;user-select:none;padding-top:6px;text-align:center}
+.thumb{width:112px;aspect-ratio:16/9;background:#06251C;border-radius:8px;object-fit:cover;display:block}
+.thumb.empty{display:grid;place-items:center;color:var(--gold-soft);font-size:12px}
+.vf{display:grid;gap:8px;grid-template-columns:1fr 1fr}
+.vf .full{grid-column:1/-1}
+.vf small{color:var(--danger);grid-column:1/-1;min-height:0}
+.vbtn{display:flex;flex-direction:column;gap:4px}
+.mini{background:var(--mist);border:0;border-radius:8px;padding:6px 10px;color:var(--ink)}
+.mini:hover:not(:disabled){background:var(--line)}
+.mini:disabled{opacity:.35;cursor:default}
+.mini.del{color:var(--danger)}
+.vnum{font-size:12px;color:var(--muted);text-align:center;margin-top:4px}
+@media(max-width:700px){
+  .vrow{grid-template-columns:1fr}
+  .grip{display:none}
+  .thumb{width:100%}
+  .vf{grid-template-columns:1fr}
+  .vbtn{flex-direction:row}
+}
+details.bulk{margin-top:14px;border:1px dashed var(--line);border-radius:10px;padding:10px 14px}
+details.bulk summary{cursor:pointer;font-weight:500;color:var(--emerald)}
+
+.prev-notice{margin-top:12px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.empty-st{text-align:center;padding:30px 10px;color:var(--muted)}
+kbd{background:var(--mist);border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:13px}
+</style>
 </head>
 <body>
-<header class="hero">
-  <div class="wrap hero-in">
-    <div>
-      <p class="bismillah" lang="ar" dir="rtl">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
-      <h1 id="judul">Asrama Online Al-Qur'an Sulthon Aulia Boarding School</h1>
-      <p class="sub" id="subjudul"></p>
-    </div>
-    <div class="clockbox">
-      <div class="clock" id="clock">--:--:--</div>
-      <div class="date" id="date"></div>
-      <div class="tz">Waktu Indonesia Barat</div>
-    </div>
+<div class="topbar">
+  <div class="wrap">
+    <h1>Admin Asrama Online</h1>
+    <span class="state" id="state">Belum terhubung</span>
+    <a href="index.html" target="_blank" rel="noopener">Lihat website</a>
+    <button class="ghost" id="btnDl" type="button" disabled>Unduh JSON</button>
+    <button class="btn sm" id="btnSave" type="button" disabled>Simpan ke GitHub</button>
   </div>
-</header>
-<div class="notice" id="notice" hidden></div>
+</div>
 
-<main class="wrap layout">
-  <section aria-label="Pemutar video">
-    <div class="stage" id="stage">
-      <div class="screen">
-        <div id="ytwrap"><div id="yt"></div></div>
-        <div class="shield" id="shield"></div>
-        <div class="panel" id="panel">
-          <div id="pLock">
-            <div class="lockicon" id="lockIcon"></div>
-            <h3>Video sedang terkunci</h3>
-            <p id="lockNext">Memuat jadwal...</p>
-            <p class="big" id="lockCount"></p>
-            <p class="note" id="lockNote"></p>
-          </div>
-          <div id="pIdle" hidden>
-            <h3 id="idleTitle"></h3>
-            <p id="idleSub"></p>
-            <button class="btn" id="btnStart" type="button">Mulai menonton</button>
-            <p class="note" id="idleNote"></p>
-          </div>
-        </div>
+<div class="wrap">
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="t-sesi" aria-selected="true" data-tab="sesi" disabled>Jadwal dan video</button>
+    <button class="tab" role="tab" id="t-tampil" aria-selected="false" data-tab="tampil" disabled>Tampilan website</button>
+    <button class="tab" role="tab" id="t-conn" aria-selected="false" data-tab="conn">Koneksi GitHub</button>
+  </div>
+
+  <section id="p-conn" hidden>
+    <div class="box">
+      <h2>Koneksi GitHub</h2>
+      <p class="help">Perubahan disimpan langsung ke file data.json di repository. Token hanya dipakai di browser ini.</p>
+      <div class="row">
+        <div><label for="owner">Username GitHub</label><input id="owner" type="text" autocomplete="off"></div>
+        <div><label for="repo">Nama repository</label><input id="repo" type="text" autocomplete="off"></div>
+        <div><label for="branch">Branch</label><input id="branch" type="text" value="main"></div>
       </div>
-      <div class="bar">
-        <div class="topline">
-          <div class="now" id="nowTitle">Belum ada video diputar</div>
-          <span class="left" id="left"></span>
-        </div>
-        <div class="seekrow">
-          <span class="tm" id="tCur">0:00</span>
-          <input class="seek" id="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Posisi video" disabled>
-          <span class="tm" id="tDur">0:00</span>
-        </div>
-        <div class="ctrls">
-          <button class="ibtn" id="btnPlay" type="button" aria-label="Putar atau jeda" disabled></button>
-          <button class="ibtn" id="btnBack" type="button" aria-label="Mundur 10 detik" title="Mundur 10 detik" disabled></button>
-          <button class="ibtn" id="btnMute" type="button" aria-label="Bisukan suara"></button>
-          <input class="vol" id="vol" type="range" min="0" max="100" value="80" step="1" aria-label="Volume">
-          <span class="grow"></span>
-          <button class="chip" id="btnSpeed" type="button" title="Kecepatan putar" disabled>1x</button>
-          <button class="ibtn" id="btnFull" type="button" aria-label="Layar penuh"></button>
-        </div>
+      <label for="token">Token GitHub (izin Contents: read and write)</label>
+      <input id="token" type="password" autocomplete="off">
+      <label class="chk"><input id="remember" type="checkbox"> Ingat di perangkat ini (jangan dicentang di komputer bersama)</label>
+      <div class="actions">
+        <button class="btn sm" id="btnLoad" type="button">Muat data</button>
+        <button class="ghost" id="btnForget" type="button">Hapus token tersimpan</button>
       </div>
+      <div class="msg" id="msg1" role="status"></div>
     </div>
-    <p class="hint">Video hanya bisa diputar pada jam sesi dan berhenti otomatis saat sesi berakhir. Anda bisa mundur dan mengulang, tetapi tidak bisa melompat ke bagian yang belum ditonton.</p>
-    <p class="hint keys">Pintasan: Spasi jeda, ← mundur 10 detik, ↑ ↓ volume, M bisukan, F layar penuh.</p>
+    <div class="box">
+      <h2>Impor dari file</h2>
+      <p class="help">Punya data.json cadangan? Buka di sini untuk mengedit tanpa token, lalu unduh hasilnya.</p>
+      <input id="file" type="file" accept="application/json,.json">
+    </div>
   </section>
 
-  <aside aria-label="Jadwal sesi">
-    <h2 class="h2">Jadwal sesi</h2>
-    <div id="sessions"></div>
-  </aside>
-</main>
+  <section id="p-sesi" hidden>
+    <div id="sesiBox"></div>
+    <div class="actions"><button class="ghost" id="btnAddSesi" type="button">Tambah sesi</button></div>
+  </section>
 
-<footer>
-  <div class="wrap">Sulthon Aulia Boarding School. Jazakumullahu khairan telah belajar bersama kami. <a href="admin.html">Admin</a></div>
-</footer>
+  <section id="p-tampil" hidden>
+    <div class="box">
+      <h2>Tampilan website</h2>
+      <p class="help">Teks yang tampil di bagian atas halaman peserta.</p>
+      <label for="judul">Judul website</label><input id="judul" type="text">
+      <label for="sub">Subjudul</label><input id="sub" type="text">
+      <label for="peng">Pengumuman (kosongkan bila tidak ada)</label><input id="peng" type="text" maxlength="200">
+      <div class="chips" id="pengChips"></div>
+      <div class="prev-notice" id="pengPrev" hidden><div class="notice" id="pengText"></div></div>
+    </div>
+  </section>
+  <div class="msg" id="msg2" role="status"></div>
+</div>
+
 <script src="common.js"></script>
-<script src="app.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const el = (t, a = {}, ...k) => {
+  const e = document.createElement(t);
+  for (const [n, v] of Object.entries(a)) {
+    if (n === "class") e.className = v;
+    else if (n.startsWith("on") || n === "value" || n === "checked" || n === "disabled" || n === "draggable") e[n] = v;
+    else e.setAttribute(n, v);
+  }
+  k.flat().forEach(c => e.append(c && c.nodeType ? c : document.createTextNode(c ?? "")));
+  return e;
+};
+const b64 = s => btoa(unescape(encodeURIComponent(s)));
+const unb64 = s => decodeURIComponent(escape(atob(s.replace(/\n/g, ""))));
+const hm = t => String(t || "").replace(":", ".");
+const toMin = t => { const [h, m] = String(t || "0:0").split(":").map(Number); return (h || 0) * 60 + (m || 0); };
+const ORDER = [1, 2, 3, 4, 5, 6, 0];
+
+let D = null, sha = null, dirty = false, connected = false;
+
+/* ---------- status & pesan ---------- */
+function setState() {
+  const s = $("#state");
+  if (!D) { s.textContent = "Belum terhubung"; s.className = "state"; }
+  else if (dirty) { s.textContent = "Ada perubahan belum disimpan"; s.className = "state dirty"; }
+  else { s.textContent = "Semua tersimpan"; s.className = "state ok"; }
+  $("#btnSave").disabled = !D || !dirty || !connected;
+  $("#btnDl").disabled = !D;
+}
+function touch() { dirty = true; setState(); }
+function say(sel, t, bad) { const m = $(sel); m.textContent = t; m.className = "msg " + (bad ? "err" : "okc"); }
+function toast(msg) {
+  const t = el("div", { class: "toast", role: "status" }, msg);
+  document.body.append(t); setTimeout(() => t.remove(), 3200);
+}
+window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+document.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); if (!$("#btnSave").disabled) $("#btnSave").click(); }
+});
+
+/* ---------- tab ---------- */
+function showTab(n) {
+  for (const t of ["sesi", "tampil", "conn"]) {
+    $("#p-" + t).hidden = t !== n;
+    $("#t-" + t).setAttribute("aria-selected", t === n);
+  }
+}
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+
+/* ---------- koneksi ---------- */
+(() => {
+  const m = location.hostname.match(/^(.+)\.github\.io$/);
+  if (m) { $("#owner").value = m[1]; $("#repo").value = location.pathname.split("/")[1] || ""; }
+  let sv = null;
+  try { sv = JSON.parse(localStorage.getItem("asrama-admin") || "null"); } catch (e) {}
+  if (sv) {
+    $("#owner").value = sv.owner || $("#owner").value; $("#repo").value = sv.repo || $("#repo").value;
+    $("#branch").value = sv.branch || "main"; $("#token").value = sv.token || ""; $("#remember").checked = true;
+  }
+  showTab("conn");
+  setState();
+})();
+const cfg = () => ({ owner: $("#owner").value.trim(), repo: $("#repo").value.trim(), branch: $("#branch").value.trim() || "main", token: $("#token").value.trim() });
+const api = c => `https://api.github.com/repos/${c.owner}/${c.repo}/contents/data.json`;
+const hdr = c => ({ Authorization: "Bearer " + c.token, Accept: "application/vnd.github+json" });
+
+/* Baca pesan asli dari GitHub dan beri petunjuk penyebabnya */
+async function ghError(r, aksi) {
+  let msg = "";
+  try { msg = (await r.json()).message || ""; } catch (e) {}
+  const m = msg.toLowerCase();
+  let tip;
+  if (m.includes("bad credentials")) tip = "Token salah, tidak lengkap, atau sudah kedaluwarsa. Buat token baru dan tempel ulang tanpa spasi.";
+  else if (m.includes("not accessible by personal access token") || m.includes("not accessible by integration")) tip = "Token tidak punya izin untuk repository ini. Pastikan izin Contents = Read and write, repository ini dipilih di Repository access, dan Resource owner sesuai pemilik repository.";
+  else if (m.includes("saml") || m.includes("sso")) tip = "Organisasi memakai SSO. Otorisasi token untuk organisasi itu di halaman token GitHub.";
+  else if (m.includes("pull request") || m.includes("protected") || m.includes("rule") || m.includes("status check")) tip = "Branch dilindungi (branch protection), jadi penyimpanan langsung ditolak. Longgarkan aturan di Settings, Branches, atau isi kolom Branch dengan branch lain.";
+  else if (m.includes("does not match") || r.status === 409) tip = "data.json di GitHub sudah berubah. Unduh JSON sebagai cadangan, lalu Muat data lagi.";
+  else if (m.includes("rate limit")) tip = "Terlalu banyak permintaan. Tunggu beberapa menit.";
+  else if (r.status === 404) tip = "Repository, branch, atau file tidak ditemukan, atau token tidak punya akses ke repository ini. Periksa ejaan username dan nama repository.";
+  else if (r.status === 403 || r.status === 401) tip = "Akses ditolak. Cek izin token dan persetujuan organisasi.";
+  else tip = "Galat tidak dikenal.";
+  return `Gagal ${aksi} (kode ${r.status}). ${tip} Pesan GitHub: "${msg || "kosong"}"`;
+}
+
+function open_(data, isConnected) {
+  D = data; connected = isConnected; dirty = false;
+  D.sesi = (D.sesi || []).map(s => ({ ...s, video: s.video || [], hari: s.hari || [] }));
+  for (const t of ["sesi", "tampil"]) $("#t-" + t).disabled = false;
+  renderSesi(); renderTampil(); setState(); showTab("sesi");
+}
+$("#btnLoad").onclick = async () => {
+  const c = cfg();
+  if (!c.owner || !c.repo || !c.token) return say("#msg1", "Isi username, nama repository, dan token terlebih dahulu.", true);
+  if ($("#remember").checked) localStorage.setItem("asrama-admin", JSON.stringify(c)); else localStorage.removeItem("asrama-admin");
+  if (dirty && !confirm("Perubahan yang belum disimpan akan hilang. Lanjut memuat?")) return;
+  say("#msg1", "Memuat...");
+  try {
+    const r = await fetch(api(c) + "?ref=" + encodeURIComponent(c.branch), { headers: hdr(c), cache: "no-store" });
+    if (r.status === 404) { sha = null; open_(JSON.parse(JSON.stringify(DEFAULT)), true); toast("data.json belum ada. Simpan untuk membuatnya."); }
+    else if (!r.ok) throw new Error(await ghError(r, "memuat"));
+    else { const j = await r.json(); sha = j.sha; open_(JSON.parse(unb64(j.content)), true); toast("Data dimuat."); }
+    say("#msg1", "");
+  } catch (e) { say("#msg1", e.message, true); }
+};
+$("#btnForget").onclick = () => { localStorage.removeItem("asrama-admin"); $("#token").value = ""; $("#remember").checked = false; say("#msg1", "Token tersimpan dihapus dari perangkat ini."); };
+$("#file").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const d = JSON.parse(await f.text()); if (!Array.isArray(d.sesi)) throw 0; sha = null; open_(d, false); toast("File dibuka. Unduh JSON setelah selesai mengedit."); }
+  catch (x) { say("#msg1", "File bukan data.json yang valid.", true); }
+};
+
+/* ---------- tampilan umum ---------- */
+function renderTampil() {
+  $("#judul").value = D.judul || ""; $("#sub").value = D.subjudul || ""; $("#peng").value = D.pengumuman || "";
+  $("#judul").oninput = e => { D.judul = e.target.value; touch(); };
+  $("#sub").oninput = e => { D.subjudul = e.target.value; touch(); };
+  const prev = () => { const v = $("#peng").value.trim(); $("#pengPrev").hidden = !v; $("#pengText").textContent = v; };
+  $("#peng").oninput = e => { D.pengumuman = e.target.value; prev(); touch(); };
+  const tpl = ["Libur sesi malam hari ini.", "Sesi pagi dimulai lebih awal besok.", "Video baru sudah tersedia.", "Kosongkan pengumuman"];
+  $("#pengChips").replaceChildren(...tpl.map((t, i) => el("button", { class: "ghost", type: "button", onclick: () => {
+    $("#peng").value = i === 3 ? "" : t; D.pengumuman = $("#peng").value; prev(); touch();
+  } }, t)));
+  prev();
+}
+
+/* ---------- sesi ---------- */
+const slug = n => String(n).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "sesi";
+function overlaps() {
+  const out = [], iv = s => { const a = toMin(s.mulai), b = toMin(s.selesai); return b > a ? [[a, b]] : [[a, 1440], [0, b]]; };
+  const act = D.sesi.filter(s => s.aktif !== false && s.mulai && s.selesai && s.mulai !== s.selesai);
+  for (let i = 0; i < act.length; i++) for (let j = i + 1; j < act.length; j++) {
+    const A = act[i], B = act[j];
+    if (!A.hari.some(h => B.hari.includes(h))) continue;
+    if (iv(A).some(([a1, a2]) => iv(B).some(([b1, b2]) => a1 < b2 && b1 < a2))) out.push([A.id, B.id, A.nama, B.nama]);
+  }
+  return out;
+}
+function daysText(h) {
+  if (h.length === 7) return "Setiap hari";
+  if (!h.length) return "Tidak ada hari aktif";
+  return ORDER.filter(i => h.includes(i)).map(i => HARI[i]).join(", ");
+}
+function sumText(s) { return `${hm(s.mulai)} sampai ${hm(s.selesai)} WIB. ${daysText(s.hari)}. ${s.video.length} video.`; }
+
+function renderSesi() {
+  const box = $("#sesiBox"); box.replaceChildren();
+  if (!D.sesi.length) box.append(el("div", { class: "box empty-st" }, "Belum ada sesi. Klik Tambah sesi untuk memulai."));
+  const ov = overlaps();
+  D.sesi.forEach((s, si) => {
+    const sum = el("p", { class: "sum" }, sumText(s));
+    const refresh = () => { sum.textContent = sumText(s); touch(); };
+    const card = el("section", { class: "box sesi" + (s.aktif === false ? " off" : "") });
+
+    const nameIn = el("input", { class: "name", type: "text", value: s.nama, "aria-label": "Nama sesi", oninput: e => { s.nama = e.target.value; touch(); } });
+    const sw = el("label", { class: "sw" },
+      el("input", { type: "checkbox", checked: s.aktif !== false, onchange: e => { s.aktif = e.target.checked; card.classList.toggle("off", !s.aktif); renderWarn(); touch(); } }),
+      el("i"), "Sesi aktif");
+    const mv = el("span", {},
+      el("button", { class: "mini", type: "button", title: "Pindah ke atas", disabled: si === 0, onclick: () => { [D.sesi[si - 1], D.sesi[si]] = [D.sesi[si], D.sesi[si - 1]]; renderSesi(); touch(); } }, "↑"), " ",
+      el("button", { class: "mini", type: "button", title: "Pindah ke bawah", disabled: si === D.sesi.length - 1, onclick: () => { [D.sesi[si + 1], D.sesi[si]] = [D.sesi[si], D.sesi[si + 1]]; renderSesi(); touch(); } }, "↓"), " ",
+      el("button", { class: "mini del", type: "button", onclick: () => { if (confirm(`Hapus ${s.nama || "sesi ini"} beserta ${s.video.length} videonya?`)) { D.sesi.splice(si, 1); renderSesi(); touch(); } } }, "Hapus sesi"));
+    card.append(el("div", { class: "s-top" }, nameIn, sw, mv, sum));
+
+    const warn = el("div");
+    const renderWarn = () => {
+      const o = overlaps().filter(x => x[0] === s.id || x[1] === s.id);
+      warn.replaceChildren(...o.map(x => el("div", { class: "warn" }, `Jam bentrok dengan ${x[0] === s.id ? x[3] : x[2]} di hari yang sama. Website hanya memutar satu sesi, yaitu yang paling atas.`)));
+    };
+    renderWarn();
+
+    const days = el("div", { class: "days" });
+    const drawDays = () => days.replaceChildren(...ORDER.map(i => el("button", { type: "button", class: "day" + (s.hari.includes(i) ? " on" : ""), "aria-pressed": s.hari.includes(i), onclick: () => {
+      s.hari = s.hari.includes(i) ? s.hari.filter(x => x !== i) : [...s.hari, i]; drawDays(); renderWarn(); refresh();
+    } }, HARI[i])));
+    drawDays();
+    const preset = (t, arr) => el("button", { class: "link", type: "button", onclick: () => { s.hari = [...arr]; drawDays(); renderWarn(); refresh(); } }, t);
+
+    const timeChange = k => e => { s[k] = e.target.value; renderWarn(); refresh(); };
+    const body = el("div", { class: "s-body" },
+      warn,
+      el("div", { class: "row" },
+        el("div", {}, el("label", {}, "Mulai (WIB)"), el("input", { type: "time", value: s.mulai, oninput: timeChange("mulai") })),
+        el("div", {}, el("label", {}, "Selesai (WIB)"), el("input", { type: "time", value: s.selesai, oninput: timeChange("selesai") }))),
+      el("div", { class: "lbl" }, "Hari aktif"), days,
+      el("div", { class: "presets" }, preset("Setiap hari", [0,1,2,3,4,5,6]), preset("Senin sampai Jumat", [1,2,3,4,5]), preset("Sabtu dan Minggu", [6,0])),
+      el("div", { class: "lbl", style: "margin-top:18px" }, "Video (diputar berurutan, seret untuk mengubah urutan)"));
+
+    const list = el("div");
+    const draw = () => {
+      list.replaceChildren();
+      if (!s.video.length) list.append(el("div", { class: "empty-st" }, "Belum ada video. Tambahkan satu atau tempel beberapa link sekaligus."));
+      s.video.forEach((v, i) => list.append(videoRow(s, v, i, draw, refresh)));
+    };
+    draw();
+    body.append(list);
+
+    const addBtn = el("button", { class: "ghost", type: "button", onclick: () => { s.video.push({ judul: "", pemateri: "", url: "" }); draw(); refresh(); const r = list.querySelectorAll('input[data-f="url"]'); r[r.length - 1]?.focus(); } }, "Tambah video");
+    const ta = el("textarea", { placeholder: "Satu link per baris. Untuk memberi judul: Judul | link\nContoh:\nKajian Tafsir | https://youtu.be/xxxxxxxxxxx" });
+    const bulk = el("details", { class: "bulk" }, el("summary", {}, "Tempel banyak link sekaligus"), ta,
+      el("div", { class: "actions" }, el("button", { class: "ghost", type: "button", onclick: () => {
+        const lines = ta.value.split("\n").map(x => x.trim()).filter(Boolean); let n = 0, skip = 0;
+        lines.forEach(l => {
+          const [a, b] = l.includes("|") ? l.split("|").map(x => x.trim()) : ["", l];
+          if (ytId(b)) { s.video.push({ judul: a, pemateri: "", url: b }); n++; } else skip++;
+        });
+        ta.value = ""; draw(); refresh();
+        toast(`${n} video ditambahkan${skip ? `, ${skip} baris dilewati karena link tidak valid` : ""}.`);
+        if (n) lookupTitles(s, draw);
+      } }, "Tambahkan")));
+    body.append(el("div", { class: "actions" }, addBtn), bulk);
+    card.append(body);
+    box.append(card);
+  });
+}
+
+let dragFrom = null;
+function videoRow(s, v, i, draw, refresh) {
+  const thumb = el("div");
+  const setThumb = () => {
+    const id = ytId(v.url);
+    thumb.replaceChildren(id
+      ? el("img", { class: "thumb", src: `https://i.ytimg.com/vi/${id}/mqdefault.jpg`, alt: "", loading: "lazy" })
+      : el("div", { class: "thumb empty" }, "Belum ada link"));
+  };
+  setThumb();
+  const err = el("small");
+  const urlIn = el("input", { type: "text", "data-f": "url", placeholder: "Link YouTube (watch, youtu.be, live, atau ID)", value: v.url || "", "aria-label": "Link YouTube",
+    oninput: e => { v.url = e.target.value; const ok = !e.target.value.trim() || ytId(e.target.value); urlIn.classList.toggle("bad", !ok); err.textContent = ok ? "" : "Link YouTube tidak valid."; setThumb(); touch(); },
+    onchange: () => lookupTitles(s, null) });
+  if (v.url && !ytId(v.url)) { urlIn.classList.add("bad"); err.textContent = "Link YouTube tidak valid."; }
+  const row = el("div", { class: "vrow", draggable: false },
+    el("div", { class: "grip", title: "Seret", "aria-hidden": "true",
+      onmousedown: () => row.draggable = true, ontouchstart: () => row.draggable = false }, "⋮⋮"),
+    el("div", {}, thumb, el("div", { class: "vnum" }, "Video " + (i + 1))),
+    el("div", { class: "vf" },
+      el("input", { class: "full", type: "text", "data-f": "judul", placeholder: "Judul video", value: v.judul || "", "aria-label": "Judul video", oninput: e => { v.judul = e.target.value; touch(); } }),
+      el("input", { type: "text", placeholder: "Pemateri (opsional)", value: v.pemateri || "", "aria-label": "Pemateri", oninput: e => { v.pemateri = e.target.value; touch(); } }),
+      urlIn, err),
+    el("div", { class: "vbtn" },
+      el("button", { class: "mini", type: "button", title: "Naik", disabled: i === 0, onclick: () => { [s.video[i - 1], s.video[i]] = [s.video[i], s.video[i - 1]]; draw(); refresh(); } }, "↑"),
+      el("button", { class: "mini", type: "button", title: "Turun", disabled: i === s.video.length - 1, onclick: () => { [s.video[i + 1], s.video[i]] = [s.video[i], s.video[i + 1]]; draw(); refresh(); } }, "↓"),
+      el("button", { class: "mini", type: "button", title: "Gandakan", onclick: () => { s.video.splice(i + 1, 0, { ...v }); draw(); refresh(); } }, "Salin"),
+      el("button", { class: "mini del", type: "button", onclick: () => { s.video.splice(i, 1); draw(); refresh(); } }, "Hapus")));
+  row.ondragstart = e => { dragFrom = { s, i }; row.classList.add("drag"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", "v"); };
+  row.ondragend = () => { row.draggable = false; row.classList.remove("drag"); document.querySelectorAll(".over").forEach(x => x.classList.remove("over")); };
+  row.ondragover = e => { if (dragFrom && dragFrom.s === s) { e.preventDefault(); row.classList.add("over"); } };
+  row.ondragleave = () => row.classList.remove("over");
+  row.ondrop = e => {
+    e.preventDefault();
+    if (!dragFrom || dragFrom.s !== s || dragFrom.i === i) return;
+    const [m] = s.video.splice(dragFrom.i, 1); s.video.splice(i, 0, m); dragFrom = null; draw(); refresh();
+  };
+  return row;
+}
+
+/* isi judul otomatis dari YouTube (oEmbed) untuk video yang judulnya masih kosong */
+async function lookupTitles(s, redraw) {
+  let changed = false;
+  for (const v of s.video) {
+    const id = ytId(v.url);
+    if (!id || v.judul) continue;
+    try {
+      const r = await fetch("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent("https://www.youtube.com/watch?v=" + id));
+      if (r.ok) { v.judul = (await r.json()).title || ""; changed = true; }
+    } catch (e) {}
+  }
+  if (changed) { touch(); (redraw || renderSesi)(); }
+}
+
+$("#btnAddSesi").onclick = () => {
+  let id = "sesi", n = 1; while (D.sesi.some(s => s.id === id)) id = "sesi-" + (++n);
+  D.sesi.push({ id, nama: "Sesi baru", mulai: "16:00", selesai: "17:00", hari: [0,1,2,3,4,5,6], aktif: true, video: [] });
+  renderSesi(); touch();
+  window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+};
+
+/* ---------- simpan ---------- */
+function validate() {
+  if (!D.sesi.length) return "Tambahkan minimal satu sesi.";
+  const ids = new Set();
+  for (const s of D.sesi) {
+    const nm = s.nama || "(tanpa nama)";
+    if (!s.nama.trim()) return "Ada sesi yang belum diberi nama.";
+    if (!s.mulai || !s.selesai) return `${nm}: jam mulai dan selesai wajib diisi.`;
+    if (s.mulai === s.selesai) return `${nm}: jam mulai dan selesai tidak boleh sama.`;
+    if (!s.hari.length && s.aktif !== false) return `${nm}: pilih minimal satu hari aktif atau nonaktifkan sesinya.`;
+    if (ids.has(s.id)) return `${nm}: ID sesi ganda.`; ids.add(s.id);
+    for (const v of s.video) if (!ytId(v.url)) return `${nm}: link YouTube "${v.judul || v.url || "(kosong)"}" tidak valid.`;
+  }
+  return "";
+}
+$("#btnSave").onclick = async () => {
+  const bad = validate(); if (bad) return say("#msg2", bad, true);
+  say("#msg2", "");
+  const c = cfg();
+  const body = { message: "Perbarui jadwal dan video", content: b64(JSON.stringify(D, null, 2) + "\n"), branch: c.branch };
+  if (sha) body.sha = sha;
+  $("#btnSave").disabled = true; $("#btnSave").textContent = "Menyimpan...";
+  try {
+    const r = await fetch(api(c), { method: "PUT", headers: { ...hdr(c), "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error(await ghError(r, "menyimpan"));
+    sha = (await r.json()).content.sha; dirty = false;
+    toast("Tersimpan. Website menampilkan perubahan dalam 1 sampai 2 menit.");
+  } catch (e) { say("#msg2", e.message, true); }
+  $("#btnSave").textContent = "Simpan ke GitHub"; setState();
+};
+$("#btnDl").onclick = () => {
+  const a = el("a", { href: URL.createObjectURL(new Blob([JSON.stringify(D, null, 2) + "\n"], { type: "application/json" })), download: "data.json" });
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+</script>
 </body>
 </html>
