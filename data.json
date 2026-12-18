@@ -54,14 +54,14 @@
       "aktif": true,
       "video": [
         {
-          "judul": "test upload asrama",
-          "pemateri": "",
-          "url": "https://youtu.be/aVL4G7aVmvo"
-        },
-        {
           "judul": "7 GAME Paling Mengecewakan di Tahun 2026",
           "pemateri": "",
           "url": "https://www.youtube.com/watch?v=C__ZFhCQmlA"
+        },
+        {
+          "judul": "test upload asrama",
+          "pemateri": "",
+          "url": "https://youtu.be/aVL4G7aVmvo"
         }
       ]
     }
