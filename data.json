@@ -2,21 +2,18 @@
   "judul": "Asrama Online Al-Qur'an Sulthon Aulia Boarding School",
   "subjudul": "",
   "pengumuman": "",
+  "kelas": [
+    { "id": "lambatan", "nama": "Lambatan" },
+    { "id": "cepatan", "nama": "Cepatan" },
+    { "id": "hadits-besar", "nama": "Hadits Besar" }
+  ],
   "sesi": [
     {
       "id": "pagi",
       "nama": "Sesi Pagi",
       "mulai": "05:00",
       "selesai": "07:00",
-      "hari": [
-        0,
-        1,
-        2,
-        3,
-        4,
-        5,
-        6
-      ],
+      "hari": [0, 1, 2, 3, 4, 5, 6],
       "aktif": true,
       "video": []
     },
@@ -25,15 +22,7 @@
       "nama": "Sesi Siang",
       "mulai": "13:00",
       "selesai": "15:00",
-      "hari": [
-        0,
-        1,
-        2,
-        3,
-        4,
-        5,
-        6
-      ],
+      "hari": [0, 1, 2, 3, 4, 5, 6],
       "aktif": true,
       "video": []
     },
@@ -42,21 +31,14 @@
       "nama": "Sesi Malam",
       "mulai": "19:30",
       "selesai": "22:30",
-      "hari": [
-        0,
-        1,
-        2,
-        3,
-        4,
-        5,
-        6
-      ],
+      "hari": [0, 1, 2, 3, 4, 5, 6],
       "aktif": true,
       "video": [
         {
           "judul": "test upload asrama",
           "pemateri": "",
-          "url": "https://youtu.be/aVL4G7aVmvo"
+          "url": "https://youtu.be/aVL4G7aVmvo",
+          "kelas": ""
         }
       ]
     }

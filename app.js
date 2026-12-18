@@ -19,11 +19,13 @@ let last = { t: 0, w: Date.now() };
 let maxT = 0;              // posisi terjauh yang sudah ditonton
 let dragging = false;
 let volume = 80, muted = false, speedIdx = 1;
+let kelasSel = "semua";    // kelas yang dipilih peserta
 
 try {
   const v = parseInt(localStorage.getItem("ao_vol"), 10);
   if (v >= 0 && v <= 100) volume = v;
   muted = localStorage.getItem("ao_muted") === "1";
+  kelasSel = localStorage.getItem("ao_kelas") || "semua";
 } catch (e) {}
 
 /* ---------- waktu (WIB, disinkronkan dengan jam server) ---------- */
@@ -94,10 +96,33 @@ async function loadData() {
     DATA = await r.json();
   } catch (e) { DATA = DEFAULT; }
   DATA.sesi = (DATA.sesi || []).map(s => ({ ...s, video: s.video || [], hari: s.hari || [0,1,2,3,4,5,6] }));
+  DATA.kelas = (DATA.kelas && DATA.kelas.length) ? DATA.kelas : DEFAULT.kelas;
+  if (kelasSel !== "semua" && !DATA.kelas.some(k => k.id === kelasSel)) kelasSel = "semua";
   document.title = DATA.judul || DEFAULT.judul;
   const n = $("#notice");
   n.hidden = !DATA.pengumuman;
   n.textContent = DATA.pengumuman || "";
+  renderKelas();
+}
+
+/* ---------- pilihan kelas ---------- */
+function renderKelas() {
+  const box = $("#kelas");
+  box.replaceChildren();
+  [{ id: "semua", nama: "Semua" }, ...DATA.kelas].forEach(k => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "kchip";
+    b.textContent = k.nama;
+    b.setAttribute("aria-pressed", k.id === kelasSel);
+    b.onclick = () => {
+      kelasSel = k.id;
+      try { localStorage.setItem("ao_kelas", k.id); } catch (e) {}
+      renderKelas();
+      lastSig = "";
+    };
+    box.appendChild(b);
+  });
 }
 
 /* ---------- daftar sesi ---------- */
@@ -113,13 +138,15 @@ function renderSessions(sts) {
       <p class="s-days">${esc(daysLabel(s.hari))}</p></div>
       <span class="pill" data-pill="${esc(s.id)}"></span></div><ul class="vlist"></ul>`;
     const ul = card.querySelector(".vlist");
-    if (!s.video.length) ul.innerHTML = '<li class="empty">Belum ada video untuk sesi ini.</li>';
-    s.video.forEach((v, i) => {
+    const vis = s.video.map((v, i) => ({ v, i })).filter(x => vShow(x.v, kelasSel));
+    if (!vis.length) ul.innerHTML = `<li class="empty">${s.video.length ? "Belum ada video untuk kelas ini." : "Belum ada video untuk sesi ini."}</li>`;
+    vis.forEach(({ v, i }) => {
       const li = document.createElement("li"), b = document.createElement("button");
       b.type = "button";
       b.className = "vitem" + (cur && cur.sid === s.id && cur.idx === i ? " playing" : "");
       b.disabled = !st.open;
-      b.innerHTML = `${svg(st.open ? IC.play : IC.lock, 18)}<span>${esc(v.judul || "Video")}${v.pemateri ? `<small>${esc(v.pemateri)}</small>` : ""}</span>`;
+      const meta = [kelasSel === "semua" ? kelasNama(DATA.kelas, v.kelas) : "", v.pemateri].filter(Boolean).join(" · ");
+      b.innerHTML = `${svg(st.open ? IC.play : IC.lock, 18)}<span>${esc(v.judul || "Video")}${meta ? `<small>${esc(meta)}</small>` : ""}</span>`;
       b.onclick = () => play(s.id, i);
       li.appendChild(b);
       ul.appendChild(li);
@@ -227,7 +254,10 @@ function onState(e) {
   }
   if (ytState === 0 && cur) {
     const s = DATA.sesi.find(x => x.id === cur.sid);
-    if (s && s.video[cur.idx + 1]) play(cur.sid, cur.idx + 1);
+    let n = cur.idx + 1;
+    // lewati video yang bukan untuk kelas yang dipilih
+    while (s && s.video[n] && !vShow(s.video[n], kelasSel)) n++;
+    if (s && s.video[n]) play(cur.sid, n);
     else stopPlayback("Semua video sesi ini sudah selesai diputar.");
   }
 }
@@ -297,8 +327,9 @@ function updatePanel(sts, os, T) {
     $("#idleTitle").textContent = `${os.nama} sedang berlangsung`;
     $("#idleSub").textContent = `Sisa waktu ${fmtDur(sts[os.id].end - T)}`;
     $("#idleNote").textContent = endedNote;
-    $("#btnStart").hidden = !os.video.length;
-    if (!os.video.length) $("#idleNote").textContent = "Belum ada video untuk sesi ini.";
+    const has = os.video.some(v => vShow(v, kelasSel));
+    $("#btnStart").hidden = !has;
+    if (!has) $("#idleNote").textContent = os.video.length ? "Belum ada video untuk kelas ini." : "Belum ada video untuk sesi ini.";
     return;
   }
   let best = null;
@@ -318,7 +349,7 @@ function tick() {
     if (!cs || !cs.open) stopPlayback("Waktu sesi telah habis dan video dihentikan. Sampai jumpa di sesi berikutnya.");
     else $("#left").textContent = "Sisa sesi " + fmtDur(cs.end - T);
   }
-  const sig = DATA.sesi.map(s => sts[s.id].open ? 1 : 0).join("") + (cur ? cur.sid + cur.idx : "");
+  const sig = DATA.sesi.map(s => sts[s.id].open ? 1 : 0).join("") + (cur ? cur.sid + cur.idx : "") + "|" + kelasSel;
   if (sig !== lastSig) { lastSig = sig; renderSessions(sts); }
   updatePills(sts, T);
   updatePanel(sts, os, T);
@@ -374,7 +405,8 @@ async function init() {
 
   $("#btnStart").onclick = () => {
     const os = DATA.sesi.find(s => status(s, now()).open);
-    if (os && os.video.length) play(os.id, 0);
+    const i = os ? os.video.findIndex(v => vShow(v, kelasSel)) : -1;
+    if (os && i >= 0) play(os.id, i);
   };
 
   document.addEventListener("keydown", e => {
