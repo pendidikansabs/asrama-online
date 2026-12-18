@@ -4,18 +4,38 @@
   "pengumuman": "",
   "tampilkanKelas": false,
   "kelas": [
-    { "id": "lambatan", "nama": "Lambatan", "aktif": true },
-    { "id": "cepatan", "nama": "Cepatan", "aktif": true },
-    { "id": "hadits-besar", "nama": "Hadits Besar", "aktif": true }
+    {
+      "id": "lambatan",
+      "nama": "Lambatan",
+      "aktif": false
+    },
+    {
+      "id": "cepatan",
+      "nama": "Cepatan",
+      "aktif": false
+    },
+    {
+      "id": "hadits-besar",
+      "nama": "Hadits Besar",
+      "aktif": false
+    }
   ],
   "sesi": [
     {
       "id": "pagi",
       "nama": "Sesi Pagi",
       "kelas": "",
-      "mulai": "05:00",
-      "selesai": "07:00",
-      "hari": [0, 1, 2, 3, 4, 5, 6],
+      "mulai": "08:00",
+      "selesai": "10:00",
+      "hari": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
       "aktif": true,
       "video": []
     },
@@ -25,7 +45,15 @@
       "kelas": "",
       "mulai": "13:00",
       "selesai": "15:00",
-      "hari": [0, 1, 2, 3, 4, 5, 6],
+      "hari": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
       "aktif": true,
       "video": []
     },
@@ -35,7 +63,15 @@
       "kelas": "",
       "mulai": "19:30",
       "selesai": "22:30",
-      "hari": [0, 1, 2, 3, 4, 5, 6],
+      "hari": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
       "aktif": true,
       "video": [
         {
