@@ -1,10 +1,12 @@
 (() => {
 const $ = s => document.querySelector(s);
 const WIB = 7 * 3600e3;
-const svg = (d, n = 20) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" fill="currentColor" aria-hidden="true">${d}</svg>`;
+const SPEEDS = [0.75, 1, 1.25, 1.5];
+const svg = (d, n = 22) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" fill="currentColor" aria-hidden="true">${d}</svg>`;
 const IC = {
   play: '<path d="M8 5v14l11-7z"/>',
   pause: '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>',
+  back: '<path d="M12 5V2L7 6.5 12 11V8a6 6 0 1 1-6 6H4a8 8 0 1 0 8-9z"/><text x="12" y="17.2" text-anchor="middle" font-size="7.5" font-weight="700" font-family="Inter,sans-serif">10</text>',
   vol: '<path d="M3 10v4h4l5 4V6L7 10H3zm13.5 2a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/>',
   mute: '<path d="M3 10v4h4l5 4V6L7 10H3zm14.6 2 2.4-2.4-1.4-1.4-2.4 2.4-2.4-2.4-1.4 1.4 2.4 2.4-2.4 2.4 1.4 1.4 2.4-2.4 2.4 2.4 1.4-1.4z"/>',
   full: '<path d="M5 5h5v2H7v3H5zm9 0h5v5h-2V7h-3zM5 14h2v3h3v2H5zm12 0h2v5h-5v-2h3z"/>',
@@ -12,9 +14,19 @@ const IC = {
 };
 
 let DATA = DEFAULT, offset = 0, player = null, cur = null, lastSig = "", endedNote = "";
-let ytState = -1, last = { t: 0, w: Date.now() };
+let ytState = -1;
+let last = { t: 0, w: Date.now() };
+let maxT = 0;              // posisi terjauh yang sudah ditonton
+let dragging = false;
+let volume = 80, muted = false, speedIdx = 1;
 
-/* ---------- waktu (WIB, disinkronkan dengan jam server agar tidak bisa dicurangi lewat jam perangkat) ---------- */
+try {
+  const v = parseInt(localStorage.getItem("ao_vol"), 10);
+  if (v >= 0 && v <= 100) volume = v;
+  muted = localStorage.getItem("ao_muted") === "1";
+} catch (e) {}
+
+/* ---------- waktu (WIB, disinkronkan dengan jam server) ---------- */
 const now = () => Date.now() + offset;
 async function syncTime() {
   try {
@@ -54,6 +66,11 @@ function fmtDur(ms) {
   if (m) return `${m} menit ${String(x).padStart(2, "0")} detik`;
   return `${x} detik`;
 }
+function fmtClock(sec) {
+  sec = Math.max(0, Math.floor(sec || 0));
+  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+  return h ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}` : `${m}:${String(s).padStart(2, "0")}`;
+}
 function fmtNext(ms, T) {
   const diff = Math.round((parts(ms).mid - parts(T).mid) / 864e5), d = new Date(ms + WIB);
   const label = diff === 0 ? "hari ini" : diff === 1 ? "besok" : HARI[d.getUTCDay()];
@@ -65,7 +82,7 @@ function daysLabel(h) {
 }
 function updateClock(T) {
   const d = new Date(T + WIB), z = n => String(n).padStart(2, "0");
-  $("#clock").textContent = `${z(d.getUTCHours())}:${z(d.getUTCMinutes())}:${z(d.getUTCSeconds())}`;
+  $("#clock").textContent = `${z(d.getUTCHours())}:${z(d.getUTCMinutes())}:${z(d.getUTCSeconds())} WIB`;
   $("#date").textContent = `${HARI[d.getUTCDay()]}, ${d.getUTCDate()} ${BULAN[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 }
 
@@ -78,8 +95,6 @@ async function loadData() {
   } catch (e) { DATA = DEFAULT; }
   DATA.sesi = (DATA.sesi || []).map(s => ({ ...s, video: s.video || [], hari: s.hari || [0,1,2,3,4,5,6] }));
   document.title = DATA.judul || DEFAULT.judul;
-  $("#judul").textContent = DATA.judul || DEFAULT.judul;
-  $("#subjudul").textContent = DATA.subjudul || "";
   const n = $("#notice");
   n.hidden = !DATA.pengumuman;
   n.textContent = DATA.pengumuman || "";
@@ -121,6 +136,33 @@ function updatePills(sts, T) {
   });
 }
 
+/* ---------- kontrol UI ---------- */
+function setRange(el, pct) { el.style.setProperty("--p", pct + "%"); }
+function setPlayIcon(playing) { $("#btnPlay").innerHTML = svg(playing ? IC.pause : IC.play); }
+function setMuteIcon() {
+  $("#btnMute").innerHTML = svg(muted || volume === 0 ? IC.mute : IC.vol);
+  $("#btnMute").setAttribute("aria-label", muted ? "Aktifkan suara" : "Bisukan suara");
+  $("#vol").value = muted ? 0 : volume;
+  setRange($("#vol"), muted ? 0 : volume);
+}
+function enableControls(on) {
+  ["#btnPlay", "#btnBack", "#btnSpeed", "#seek"].forEach(id => { $(id).disabled = !on; });
+}
+function applyAudio() {
+  if (!player || !player.setVolume) return;
+  try {
+    player.setVolume(volume);
+    muted ? player.mute() : player.unMute();
+  } catch (e) {}
+}
+function saveAudio() {
+  try { localStorage.setItem("ao_vol", String(volume)); localStorage.setItem("ao_muted", muted ? "1" : "0"); } catch (e) {}
+}
+function resetSeekUI() {
+  $("#seek").value = 0; setRange($("#seek"), 0);
+  $("#tCur").textContent = "0:00"; $("#tDur").textContent = "0:00";
+}
+
 /* ---------- pemutar YouTube ---------- */
 function ensureAPI() {
   return new Promise(res => {
@@ -136,11 +178,11 @@ function destroyPlayer() {
   player = null;
   $("#ytwrap").innerHTML = '<div id="yt"></div>';
   setPlayIcon(false);
-  $("#prog").style.width = "0";
+  resetSeekUI();
+  enableControls(false);
   $("#nowTitle").textContent = "Belum ada video diputar";
   $("#left").textContent = "";
-  $("#btnPlay").disabled = true;
-  $("#btnMute").disabled = true;
+  maxT = 0;
 }
 function stopPlayback(note) {
   destroyPlayer();
@@ -158,46 +200,91 @@ async function play(sid, idx) {
   cur = { sid, idx };
   endedNote = "";
   last = { t: 0, w: Date.now() };
+  maxT = 0;
   lastSig = "";
+  resetSeekUI();
   $("#nowTitle").textContent = v.judul || "Video";
-  $("#btnPlay").disabled = false;
-  $("#btnMute").disabled = false;
+  enableControls(true);
   if (player && player.loadVideoById) player.loadVideoById(id);
   else player = new YT.Player("yt", {
     videoId: id,
     host: "https://www.youtube-nocookie.com",
     playerVars: { autoplay: 1, controls: 0, disablekb: 1, rel: 0, modestbranding: 1, fs: 0, iv_load_policy: 3, playsinline: 1 },
     events: {
-      onReady: e => e.target.playVideo(),
+      onReady: e => { applyAudio(); e.target.setPlaybackRate(SPEEDS[speedIdx]); e.target.playVideo(); },
       onStateChange: onState,
-      onError: () => { toast("Video tidak dapat diputar. Hubungi admin."); }
+      onError: () => toast("Video tidak dapat diputar. Hubungi admin.")
     }
   });
 }
 function onState(e) {
   ytState = e.data;
   setPlayIcon(ytState === 1 || ytState === 3);
+  if (ytState === 1) {
+    const d = player.getDuration() || 0;
+    $("#tDur").textContent = fmtClock(d);
+    applyAudio();
+  }
   if (ytState === 0 && cur) {
     const s = DATA.sesi.find(x => x.id === cur.sid);
     if (s && s.video[cur.idx + 1]) play(cur.sid, cur.idx + 1);
     else stopPlayback("Semua video sesi ini sudah selesai diputar.");
   }
 }
-function setPlayIcon(playing) { $("#btnPlay").innerHTML = svg(playing ? IC.pause : IC.play); }
 function togglePlay() {
   if (!player || !player.getPlayerState) return;
   const st = player.getPlayerState();
   st === 1 || st === 3 ? player.pauseVideo() : player.playVideo();
 }
-/* Cegah geser maju: bila posisi melonjak melebihi waktu nyata, kembalikan */
+function seekBy(sec) {
+  if (!player || !player.getCurrentTime || !cur) return;
+  const t = Math.max(0, (player.getCurrentTime() || 0) + sec);
+  // hanya boleh mundur, atau maju sampai batas yang sudah ditonton
+  const target = Math.min(t, Math.max(maxT, 0));
+  player.seekTo(target, true);
+  last = { t: target, w: Date.now() };
+}
+function setVolume(v) {
+  volume = Math.max(0, Math.min(100, v));
+  muted = volume === 0;
+  applyAudio(); setMuteIcon(); saveAudio();
+}
+function toggleMute() {
+  muted = !muted;
+  if (!muted && volume === 0) volume = 50;
+  applyAudio(); setMuteIcon(); saveAudio();
+}
+function cycleSpeed() {
+  speedIdx = (speedIdx + 1) % SPEEDS.length;
+  $("#btnSpeed").textContent = SPEEDS[speedIdx] + "x";
+  if (player && player.setPlaybackRate) player.setPlaybackRate(SPEEDS[speedIdx]);
+}
+function toggleFull() {
+  const st = $("#stage");
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (st.requestFullscreen) st.requestFullscreen().catch(() => {});
+}
+
+/* Cegah geser maju: bila posisi melonjak melebihi waktu nyata, kembalikan; perbarui progress */
 setInterval(() => {
   if (!player || !player.getCurrentTime || !cur) return;
   const t = player.getCurrentTime() || 0, w = Date.now(), dur = player.getDuration() || 0;
-  if (ytState === 1 && t > last.t + (w - last.w) / 1000 + 3) player.seekTo(last.t, true);
-  else last.t = t;
+  const rate = SPEEDS[speedIdx];
+  if (ytState === 1 && t > last.t + ((w - last.w) / 1000) * rate + 3) {
+    player.seekTo(last.t, true);
+  } else {
+    last.t = t;
+    if (t > maxT) maxT = t;
+  }
   last.w = w;
-  $("#prog").style.width = dur ? Math.min(100, t / dur * 100) + "%" : "0";
-}, 500);
+  if (!dragging && dur) {
+    const pct = Math.min(100, t / dur * 100);
+    $("#seek").value = Math.round(pct * 10);
+    setRange($("#seek"), pct);
+    $("#tCur").textContent = fmtClock(t);
+    $("#tDur").textContent = fmtClock(dur);
+  }
+}, 250);
 
 /* ---------- panel & siklus per detik ---------- */
 function updatePanel(sts, os, T) {
@@ -248,26 +335,61 @@ function toast(msg) {
 /* ---------- mulai ---------- */
 async function init() {
   $("#lockIcon").innerHTML = svg(IC.lock, 44);
-  $("#btnMute").innerHTML = svg(IC.vol);
+  $("#btnBack").innerHTML = svg(IC.back);
   $("#btnFull").innerHTML = svg(IC.full);
+  $("#vol").value = muted ? 0 : volume;
   setPlayIcon(false);
+  setMuteIcon();
+  $("#btnSpeed").textContent = SPEEDS[speedIdx] + "x";
+
   $("#shield").onclick = togglePlay;
   $("#shield").oncontextmenu = e => e.preventDefault();
   $("#btnPlay").onclick = togglePlay;
-  $("#btnMute").onclick = () => {
-    if (!player || !player.isMuted) return;
-    if (player.isMuted()) { player.unMute(); $("#btnMute").innerHTML = svg(IC.vol); }
-    else { player.mute(); $("#btnMute").innerHTML = svg(IC.mute); }
-  };
-  $("#btnFull").onclick = () => {
-    const st = $("#stage");
-    if (document.fullscreenElement) document.exitFullscreen();
-    else if (st.requestFullscreen) st.requestFullscreen().catch(() => {});
-  };
+  $("#btnBack").onclick = () => seekBy(-10);
+  $("#btnMute").onclick = toggleMute;
+  $("#vol").oninput = e => { setVolume(+e.target.value); };
+  $("#btnSpeed").onclick = cycleSpeed;
+  $("#btnFull").onclick = toggleFull;
+
+  const seek = $("#seek");
+  seek.addEventListener("pointerdown", () => { dragging = true; });
+  seek.addEventListener("input", () => {
+    if (!player || !player.getDuration) return;
+    const dur = player.getDuration() || 0;
+    let t = seek.value / 1000 * dur;
+    if (t > maxT) { t = maxT; const p = dur ? t / dur * 100 : 0; seek.value = Math.round(p * 10); }
+    setRange(seek, dur ? t / dur * 100 : 0);
+    $("#tCur").textContent = fmtClock(t);
+  });
+  seek.addEventListener("change", () => {
+    if (player && player.getDuration) {
+      const dur = player.getDuration() || 0;
+      const t = Math.min(seek.value / 1000 * dur, maxT);
+      player.seekTo(t, true);
+      last = { t, w: Date.now() };
+    }
+    dragging = false;
+  });
+  seek.addEventListener("pointercancel", () => { dragging = false; });
+
   $("#btnStart").onclick = () => {
     const os = DATA.sesi.find(s => status(s, now()).open);
     if (os && os.video.length) play(os.id, 0);
   };
+
+  document.addEventListener("keydown", e => {
+    if (!cur || e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = e.target.tagName;
+    if (tag === "INPUT" || tag === "BUTTON") return;
+    const k = e.key.toLowerCase();
+    if (e.key === " ") { e.preventDefault(); togglePlay(); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); seekBy(-10); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setVolume((muted ? 0 : volume) + 5); }
+    else if (e.key === "ArrowDown") { e.preventDefault(); setVolume((muted ? 0 : volume) - 5); }
+    else if (k === "m") toggleMute();
+    else if (k === "f") toggleFull();
+  });
+
   await loadData();
   await syncTime();
   tick();
