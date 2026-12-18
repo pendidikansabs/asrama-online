@@ -24,7 +24,12 @@ const kelasNama = (list, id) => ((list || []).find(k => k.id === id) || {}).nama
 
 /* Apakah video tampil untuk kelas yang dipilih? Video tanpa kelas tampil di semua kelas. */
 const vShow = (v, sel) => sel === "semua" || !v.kelas || v.kelas === "semua" || v.kelas === sel;
-
+  "tampilkanKelas": false,
+  "kelas": [
+    { "id": "lambatan", "nama": "Lambatan", "aktif": true },
+    { "id": "cepatan", "nama": "Cepatan", "aktif": true },
+    { "id": "hadits-besar", "nama": "Hadits Besar", "aktif": true }
+  ],
 /* Ambil ID video dari link YouTube (watch, youtu.be, embed, live, shorts) atau ID langsung */
 function ytId(u){
   u = String(u || "").trim();
