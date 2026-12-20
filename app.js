@@ -1,7 +1,10 @@
 (() => {
 const $ = s => document.querySelector(s);
 const WIB = 7 * 3600e3;
-const SPEEDS = [0.75, 1, 1.25, 1.5];
+const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+const QLABEL = { highres: "4320p", hd2880: "2880p", hd2160: "2160p", hd1440: "1440p", hd1080: "1080p", hd720: "720p", large: "480p", medium: "360p", small: "240p", tiny: "144p" };
+const QDEFAULT = ["hd1080", "hd720", "large", "medium", "small", "tiny"];
+const fmtRate = r => String(r).replace(".", ",") + "x";
 const svg = (d, n = 22) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" fill="currentColor" aria-hidden="true">${d}</svg>`;
 const IC = {
   play: '<path d="M8 5v14l11-7z"/>',
@@ -19,7 +22,8 @@ let ytState = -1;
 let last = { t: 0, w: Date.now() };
 let maxT = 0;              // posisi terjauh yang sudah ditonton
 let dragging = false;
-let volume = 80, muted = false, speedIdx = 1;
+let volume = 80, muted = false, speedIdx = 3;
+let quality = "auto", qApplied = false;
 let kelasSel = "";         // kelas yang dipilih peserta
 let warned = {}, lastSave = 0, lastOpen = "";
 
@@ -35,6 +39,9 @@ try {
   if (v >= 0 && v <= 100) volume = v;
   muted = localStorage.getItem("ao_muted") === "1";
   kelasSel = localStorage.getItem("ao_kelas") || "";
+  const sp = SPEEDS.indexOf(parseFloat(localStorage.getItem("ao_speed")));
+  if (sp >= 0) speedIdx = sp;
+  quality = localStorage.getItem("ao_quality") || "auto";
 } catch (e) {}
 
 /* ---------- posisi terakhir ditonton (lanjutkan menonton) ---------- */
@@ -223,7 +230,8 @@ function setMuteIcon() {
   setRange($("#vol"), muted ? 0 : volume);
 }
 function enableControls(on) {
-  ["#btnPlay", "#btnBack", "#btnSpeed", "#seek"].forEach(id => { $(id).disabled = !on; });
+  ["#btnPlay", "#btnBack", "#btnSpeed", "#btnQual", "#seek"].forEach(id => { $(id).disabled = !on; });
+  if (!on) closeMenu();
 }
 function applyAudio() {
   if (!player || !player.setVolume) return;
@@ -281,11 +289,13 @@ async function play(sid, idx) {
   last = { t: st, w: Date.now() };
   maxT = st;
   lastSig = "";
+  qApplied = false;
   resetSeekUI();
   $("#nowTitle").textContent = v.judul || "Video";
   enableControls(true);
   if (st) toast(`Dilanjutkan dari menit ${fmtClock(st)}`);
-  if (player && player.loadVideoById) player.loadVideoById({ videoId: id, startSeconds: st });
+  const sq = quality !== "auto" ? quality : undefined;
+  if (player && player.loadVideoById) player.loadVideoById({ videoId: id, startSeconds: st, suggestedQuality: sq });
   else player = new YT.Player("yt", {
     videoId: id,
     host: "https://www.youtube-nocookie.com",
@@ -304,6 +314,8 @@ function onState(e) {
     const d = player.getDuration() || 0;
     $("#tDur").textContent = fmtClock(d);
     applyAudio();
+    applyRate();
+    if (quality !== "auto" && !qApplied) { qApplied = true; pushQuality(quality); }
   }
   if (ytState === 0 && cur) {
     setPos(cur.id, null);   // video selesai: hapus posisi tersimpan
@@ -338,11 +350,76 @@ function toggleMute() {
   if (!muted && volume === 0) volume = 50;
   applyAudio(); setMuteIcon(); saveAudio();
 }
-function cycleSpeed() {
-  speedIdx = (speedIdx + 1) % SPEEDS.length;
-  $("#btnSpeed").textContent = SPEEDS[speedIdx] + "x";
-  if (player && player.setPlaybackRate) player.setPlaybackRate(SPEEDS[speedIdx]);
+
+/* ---------- menu kecepatan dan resolusi ---------- */
+function closeMenu() {
+  const m = $("#menu");
+  if (m) { m.hidden = true; m.dataset.kind = ""; }
 }
+function openMenu(kind) {
+  const m = $("#menu");
+  if (!player) return;
+  if (!m.hidden && m.dataset.kind === kind) return closeMenu();
+  let items = [], current;
+  if (kind === "speed") {
+    items = SPEEDS.map(r => ({ v: r, t: fmtRate(r) }));
+    current = SPEEDS[speedIdx];
+  } else {
+    let av = [];
+    try { av = (player.getAvailableQualityLevels() || []).filter(q => QLABEL[q]); } catch (e) {}
+    if (!av.length) av = QDEFAULT;
+    items = [{ v: "auto", t: "Otomatis" }, ...av.map(q => ({ v: q, t: QLABEL[q] }))];
+    current = quality;
+  }
+  m.replaceChildren(...items.map(it => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.setAttribute("role", "menuitemradio");
+    b.setAttribute("aria-checked", it.v === current);
+    b.textContent = it.t;
+    b.onclick = () => { kind === "speed" ? setSpeed(it.v) : setQuality(it.v); closeMenu(); };
+    return b;
+  }));
+  m.dataset.kind = kind;
+  m.hidden = false;
+}
+function applyRate() {
+  if (!player || !player.setPlaybackRate) return;
+  try { if (player.getPlaybackRate() !== SPEEDS[speedIdx]) player.setPlaybackRate(SPEEDS[speedIdx]); } catch (e) {}
+}
+function setSpeed(r) {
+  speedIdx = Math.max(0, SPEEDS.indexOf(r));
+  $("#btnSpeed").textContent = fmtRate(SPEEDS[speedIdx]);
+  try { localStorage.setItem("ao_speed", String(SPEEDS[speedIdx])); } catch (e) {}
+  applyRate();
+}
+function pushQuality(q) {
+  if (!player) return;
+  try {
+    if (q === "auto") { player.setPlaybackQuality("default"); return; }
+    if (player.setPlaybackQualityRange) player.setPlaybackQualityRange(q, q);
+    player.setPlaybackQuality(q);
+  } catch (e) {}
+}
+function setQuality(q) {
+  quality = q;
+  $("#btnQual").textContent = q === "auto" ? "Auto" : (QLABEL[q] || q);
+  try { localStorage.setItem("ao_quality", q); } catch (e) {}
+  if (!player || !cur) return;
+  pushQuality(q);
+  if (q === "auto") return;
+  // YouTube sering mengabaikan perintah kualitas; bila belum berubah, muat ulang di posisi yang sama
+  setTimeout(() => {
+    if (!player || !cur || quality !== q) return;
+    let got = "";
+    try { got = player.getPlaybackQuality(); } catch (e) {}
+    if (got === q) return;
+    const t = player.getCurrentTime() || 0;
+    last = { t, w: Date.now() };
+    player.loadVideoById({ videoId: cur.id, startSeconds: t, suggestedQuality: q });
+  }, 2000);
+}
+
 function toggleFull() {
   const st = $("#stage");
   if (document.fullscreenElement) document.exitFullscreen();
@@ -350,7 +427,12 @@ function toggleFull() {
 }
 function toggleTheater() {
   const on = document.body.classList.toggle("theater");
-  $("#btnTheater").setAttribute("aria-pressed", on);
+  const b = $("#btnTheater");
+  b.setAttribute("aria-pressed", on);
+  b.title = on ? "Keluar mode teater (T)" : "Mode teater (T)";
+  b.setAttribute("aria-label", on ? "Keluar mode teater" : "Mode teater");
+  closeMenu();
+  if (on) $("#stage").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 /* Cegah geser maju: bila posisi melonjak melebihi waktu nyata, kembalikan; perbarui progress */
@@ -451,7 +533,8 @@ async function init() {
   $("#vol").value = muted ? 0 : volume;
   setPlayIcon(false);
   setMuteIcon();
-  $("#btnSpeed").textContent = SPEEDS[speedIdx] + "x";
+  $("#btnSpeed").textContent = fmtRate(SPEEDS[speedIdx]);
+  $("#btnQual").textContent = quality === "auto" ? "Auto" : (QLABEL[quality] || "Auto");
 
   $("#shield").onclick = togglePlay;
   $("#shield").oncontextmenu = e => e.preventDefault();
@@ -459,9 +542,11 @@ async function init() {
   $("#btnBack").onclick = () => seekBy(-10);
   $("#btnMute").onclick = toggleMute;
   $("#vol").oninput = e => { setVolume(+e.target.value); };
-  $("#btnSpeed").onclick = cycleSpeed;
+  $("#btnSpeed").onclick = e => { e.stopPropagation(); openMenu("speed"); };
+  $("#btnQual").onclick = e => { e.stopPropagation(); openMenu("quality"); };
   $("#btnFull").onclick = toggleFull;
   $("#btnTheater").onclick = toggleTheater;
+  document.addEventListener("click", e => { if (!e.target.closest("#menu")) closeMenu(); });
 
   const seek = $("#seek");
   seek.addEventListener("pointerdown", () => { dragging = true; });
@@ -489,6 +574,14 @@ async function init() {
     const i = os ? os.video.findIndex(vOk) : -1;
     if (os && i >= 0) play(os.id, i);
   };
+
+  /* Escape: tutup menu, lalu keluar dari mode teater (berlaku kapan saja) */
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape") return;
+    const m = $("#menu");
+    if (m && !m.hidden) closeMenu();
+    else if (document.body.classList.contains("theater")) toggleTheater();
+  });
 
   document.addEventListener("keydown", e => {
     if (!cur || e.ctrlKey || e.metaKey || e.altKey) return;

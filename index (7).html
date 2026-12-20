@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0B3A2E">
+<title>Asrama Online Al-Qur'an Sulthon Aulia Boarding School</title>
+<link rel="icon" href="logo.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="desktop.css?v=2">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="./" aria-label="Beranda">
+      <img src="logo.png" alt="Logo Sulthon Aulia Boarding School" class="logo" width="56" height="56" onerror="this.style.display='none'">
+      <span class="brand-text">
+        <strong id="judul">Asrama Online Al-Qur'an</strong>
+        <small id="subjudul">Sulthon Aulia Boarding School</small>
+      </span>
+    </a>
+    <div class="clockbox" aria-live="off">
+      <div class="clock" id="clock">--:--:--</div>
+      <div class="date" id="date"></div>
+      <div class="date" id="hijri"></div>
+    </div>
+  </div>
+</header>
+
+<div class="ayat">
+  <div class="ar" lang="ar" dir="rtl">خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ</div>
+  <small>"Sebaik-baik kalian adalah yang belajar Al-Qur'an dan mengajarkannya." (HR. Bukhari)</small>
+</div>
+
+<div class="notice" id="notice" hidden></div>
+
+<main class="wrap layout">
+  <section aria-label="Pemutar video">
+    <div class="stage" id="stage">
+      <div class="screen">
+        <div id="ytwrap"><div id="yt"></div></div>
+        <div class="shield" id="shield"></div>
+        <div class="panel" id="panel">
+          <div id="pLock">
+            <div class="lockicon" id="lockIcon"></div>
+            <h2>Video terkunci</h2>
+            <p id="lockNext">Memuat jadwal...</p>
+            <p class="big" id="lockCount"></p>
+            <p class="note" id="lockNote"></p>
+          </div>
+          <div id="pIdle" hidden>
+            <h2 id="idleTitle"></h2>
+            <p id="idleSub"></p>
+            <button class="btn" id="btnStart" type="button">Mulai menonton</button>
+            <p class="note" id="idleNote"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bar">
+        <div class="menu" id="menu" role="menu" hidden></div>
+        <div class="seekrow">
+          <span class="tm" id="tCur">0:00</span>
+          <input class="range seek" id="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Posisi video" disabled>
+          <span class="tm" id="tDur">0:00</span>
+        </div>
+        <div class="ctrls">
+          <button class="ibtn" id="btnPlay" type="button" aria-label="Putar atau jeda" title="Putar / Jeda (Spasi)" disabled></button>
+          <button class="ibtn" id="btnBack" type="button" aria-label="Mundur 10 detik" title="Mundur 10 detik (←)" disabled></button>
+          <button class="ibtn" id="btnMute" type="button" aria-label="Bisukan suara" title="Bisukan (M)"></button>
+          <input class="range vol" id="vol" type="range" min="0" max="100" value="80" step="1" aria-label="Volume">
+          <span class="grow"></span>
+          <span class="left" id="left"></span>
+          <button class="chip" id="btnQual" type="button" title="Resolusi video" aria-label="Resolusi video" aria-haspopup="true" disabled>Auto</button>
+          <button class="chip" id="btnSpeed" type="button" title="Kecepatan putar" aria-label="Kecepatan putar" aria-haspopup="true" disabled>1x</button>
+          <button class="ibtn" id="btnTheater" type="button" aria-label="Mode teater" aria-pressed="false" title="Mode teater (T)"></button>
+          <button class="ibtn" id="btnFull" type="button" aria-label="Layar penuh" title="Layar penuh (F)"></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="nowrow">
+      <p class="eyebrow">Sedang diputar</p>
+      <h2 class="now" id="nowTitle">Belum ada video diputar</h2>
+    </div>
+    <p class="hint">Video hanya bisa diputar pada jam sesi dan berhenti otomatis saat sesi berakhir. Anda boleh mundur dan mengulang, tetapi tidak bisa melompat ke bagian yang belum ditonton.</p>
+  </section>
+
+  <aside aria-label="Jadwal sesi">
+    <h2 class="h2">Jadwal sesi</h2>
+    <div class="orn" aria-hidden="true"><span>✦</span></div>
+    <div class="kelas" id="kelas" role="group" aria-label="Pilih kelas"></div>
+    <div id="sessions"></div>
+  </aside>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span class="ar" lang="ar" dir="rtl">جَزَاكُمُ ٱللَّهُ خَيْرًا</span>
+    Sulthon Aulia Boarding School &middot;semoga Alloh paring manfaat dan barokah. <a href="admin.html">Admin</a>
+  </div>
+</footer>
+
+<script src="common.js?v=7"></script>
+<script src="app.js?v=8"></script>
+</body>
+</html>
