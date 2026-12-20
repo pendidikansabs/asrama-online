@@ -62,7 +62,14 @@
         6
       ],
       "aktif": true,
-      "video": []
+      "video": [
+        {
+          "judul": "Rabu Siang Bp Budi",
+          "pemateri": "",
+          "url": "https://youtu.be/3lj3K41PIxk",
+          "kelas": ""
+        }
+      ]
     },
     {
       "id": "malam",
