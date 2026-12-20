@@ -25,8 +25,8 @@
       "id": "pagi",
       "nama": "Sesi Pagi",
       "kelas": "",
-      "mulai": "08:00",
-      "selesai": "10:00",
+      "mulai": "07:45",
+      "selesai": "10:15",
       "hari": [
         0,
         1,
@@ -37,14 +37,21 @@
         6
       ],
       "aktif": true,
-      "video": []
+      "video": [
+        {
+          "judul": "Pengajian Asrama Liburan, Rabu Pagi",
+          "pemateri": "Ustadz Gio",
+          "url": "https://youtu.be/lDNwscaIpkY",
+          "kelas": ""
+        }
+      ]
     },
     {
       "id": "siang",
       "nama": "Sesi Siang",
       "kelas": "",
-      "mulai": "13:00",
-      "selesai": "15:00",
+      "mulai": "13:15",
+      "selesai": "15:15",
       "hari": [
         0,
         1,
@@ -61,8 +68,8 @@
       "id": "malam",
       "nama": "Sesi Malam",
       "kelas": "",
-      "mulai": "19:30",
-      "selesai": "22:30",
+      "mulai": "19:45",
+      "selesai": "22:00",
       "hari": [
         0,
         1,
