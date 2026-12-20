@@ -68,7 +68,7 @@
       "id": "malam",
       "nama": "Sesi Malam",
       "kelas": "",
-      "mulai": "19:45",
+      "mulai": "18:45",
       "selesai": "22:00",
       "hari": [
         0,
@@ -82,9 +82,9 @@
       "aktif": true,
       "video": [
         {
-          "judul": "test upload asrama",
+          "judul": "سورة البقرة كاملة بصوت الشيخ  ناصر القطامي - Sourate Al-Baqarah Full by Sheikh Nasir Al-Qatami",
           "pemateri": "",
-          "url": "https://youtu.be/aVL4G7aVmvo",
+          "url": "https://www.youtube.com/watch?v=rO-t3fFIYpE",
           "kelas": ""
         }
       ]
