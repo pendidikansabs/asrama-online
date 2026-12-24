@@ -37,14 +37,7 @@
         6
       ],
       "aktif": true,
-      "video": [
-        {
-          "judul": "Kamis Pagi - QS. Al An'am : 111 - 131",
-          "pemateri": "Ust. Ahmad Jamalludin Aziz",
-          "url": "https://youtu.be/mIpACikYcLc",
-          "kelas": ""
-        }
-      ]
+      "video": []
     },
     {
       "id": "siang",
@@ -62,14 +55,7 @@
         6
       ],
       "aktif": true,
-      "video": [
-        {
-          "judul": "Kamis Siang - QS. Al An'am : 132 - 142",
-          "pemateri": "Ust. Wisnu Aproja",
-          "url": "https://youtu.be/NXCSDb5cIdg",
-          "kelas": ""
-        }
-      ]
+      "video": []
     },
     {
       "id": "malam",
@@ -87,14 +73,7 @@
         6
       ],
       "aktif": true,
-      "video": [
-        {
-          "judul": "Kamis Malam - QS. Al An'am : 143 - 151",
-          "pemateri": "Ust. Muhammada Akyasada Pratama",
-          "url": "https://youtu.be/icqBxi72F2Y",
-          "kelas": ""
-        }
-      ]
+      "video": []
     }
   ]
 }
